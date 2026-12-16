@@ -1,5 +1,6 @@
 package com.ami.inventory.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -93,32 +94,21 @@ fun ProductionScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Production Mode Tabs
-        TabRow(
-            selectedTabIndex = selectedModeTab,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Tab(
+        // Modern Segmented Production Mode Switcher
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            SegmentedButton(
                 selected = selectedModeTab == 0,
                 onClick = { selectedModeTab = 0 },
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.PrecisionManufacturing, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("1. Assemble Finished Goods")
-                    }
-                }
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                icon = { Icon(Icons.Default.PrecisionManufacturing, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                label = { Text("Assemble Goods", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             )
-            Tab(
+            SegmentedButton(
                 selected = selectedModeTab == 1,
                 onClick = { selectedModeTab = 1 },
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("2. Mix Bulk Liquid")
-                    }
-                }
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                icon = { Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                label = { Text("Mix Bulk Liquid", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             )
         }
 
@@ -130,8 +120,9 @@ fun ProductionScreen(
         if (selectedModeTab == 0) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("Select Product to Assemble", fontWeight = FontWeight.Bold)
@@ -189,6 +180,21 @@ fun ProductionScreen(
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("10", "25", "50", "100").forEach { preset ->
+                            SuggestionChip(
+                                onClick = { assembleQtyText = preset },
+                                label = { Text("$preset u", fontWeight = FontWeight.SemiBold) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     OutlinedTextField(
                         value = assembleQtyText,
@@ -329,7 +335,8 @@ fun ProductionScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Mix Bulk Ready-Made Liquid", fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -406,6 +413,21 @@ fun ProductionScreen(
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("1000" to "1L", "5000" to "5L", "10000" to "10L", "20000" to "20L").forEach { (ml, label) ->
+                            SuggestionChip(
+                                onClick = { mixVolumeMlText = ml },
+                                label = { Text(label, fontWeight = FontWeight.SemiBold) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     OutlinedTextField(
                         value = mixVolumeMlText,

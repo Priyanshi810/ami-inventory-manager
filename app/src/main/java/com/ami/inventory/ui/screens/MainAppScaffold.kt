@@ -77,7 +77,7 @@ fun MainAppScaffold(
                             text = when (activeSubScreen) {
                                 "BOM" -> "BOM Configuration"
                                 "LOGS" -> "Audit & Stock Logs"
-                                else -> "AMI Inventory"
+                                else -> "StockSense"
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
@@ -168,6 +168,8 @@ fun MainAppScaffold(
                     NavigationTab.OVERVIEW -> AdminDashboardScreen(
                         userProfile = userProfile,
                         inventoryViewModel = inventoryViewModel,
+                        onNavigateToProducts = { currentTab = NavigationTab.PRODUCTS },
+                        onNavigateToOrders = { currentTab = NavigationTab.ORDERS },
                         onNavigateToInventory = { currentTab = NavigationTab.MATERIALS },
                         onNavigateToProduction = { currentTab = NavigationTab.PRODUCE },
                         onNavigateToBomConfig = { activeSubScreen = "BOM" },
