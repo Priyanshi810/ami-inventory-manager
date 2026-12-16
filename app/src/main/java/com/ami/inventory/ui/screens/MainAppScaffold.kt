@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -109,25 +110,29 @@ fun MainAppScaffold(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = Color.White,
+                    titleContentColor = Color(0xFF111827)
                 )
             )
         },
         bottomBar = {
             if (activeSubScreen == null) {
-                NavigationBar {
-                    availableTabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentTab == tab,
-                            onClick = {
-                                currentTab = tab
-                                if (tab != NavigationTab.PRODUCE) {
-                                    preselectedProductIdForProduce = null
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label, fontSize = 11.sp) }
-                        )
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    NavigationBar(containerColor = Color.White) {
+                        availableTabs.forEach { tab ->
+                            NavigationBarItem(
+                                selected = currentTab == tab,
+                                onClick = {
+                                    currentTab = tab
+                                    if (tab != NavigationTab.PRODUCE) {
+                                        preselectedProductIdForProduce = null
+                                    }
+                                },
+                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                label = { Text(tab.label, fontSize = 11.sp) }
+                            )
+                        }
                     }
                 }
             }

@@ -10,23 +10,22 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PrecisionManufacturing
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.ViewAgenda
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,8 +35,10 @@ import androidx.compose.ui.unit.sp
 import com.ami.inventory.data.models.FinishedProduct
 import com.ami.inventory.data.models.UserRole
 import com.ami.inventory.ui.theme.BrandAmber
+import com.ami.inventory.ui.theme.BrandAmberContainer
 import com.ami.inventory.ui.theme.BrandGreen
 import com.ami.inventory.ui.theme.BrandGreenContainer
+import com.ami.inventory.ui.theme.InkBlack
 import com.ami.inventory.ui.viewmodel.InventoryViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,7 +55,9 @@ fun FinishedGoodsScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var showLowStockOnly by remember { mutableStateOf(false) }
-    var isGridView by remember { mutableStateOf(true) }
+    var sortAscending by remember { mutableStateOf(true) }
+    var sortByStock by remember { mutableStateOf(false) }
+    var isGridView by remember { mutableStateOf(false) }
     var selectedProductSheet by remember { mutableStateOf<FinishedProduct?>(null) }
 
     val categories = listOf(
@@ -66,179 +69,227 @@ fun FinishedGoodsScreen(
     )
 
     val lowStockCount = remember(finishedProducts) { finishedProducts.count { it.currentStock <= 10 } }
-    val totalUnits = remember(finishedProducts) { finishedProducts.sumOf { it.currentStock } }
 
-    val filteredList = finishedProducts.filter {
-        (selectedCategory == "All" || it.category.equals(selectedCategory, ignoreCase = true)) &&
-                (!showLowStockOnly || it.currentStock <= 10) &&
-                (it.name.contains(searchQuery, ignoreCase = true) || it.sku.contains(searchQuery, ignoreCase = true))
+    val filteredList = remember(finishedProducts, selectedCategory, showLowStockOnly, searchQuery, sortAscending, sortByStock) {
+        val base = finishedProducts.filter {
+            (selectedCategory == "All" || it.category.equals(selectedCategory, ignoreCase = true)) &&
+                    (!showLowStockOnly || it.currentStock <= 10) &&
+                    (it.name.contains(searchQuery, ignoreCase = true) || it.sku.contains(searchQuery, ignoreCase = true))
+        }
+        when {
+            sortByStock && sortAscending -> base.sortedBy { it.currentStock }
+            sortByStock && !sortAscending -> base.sortedByDescending { it.currentStock }
+            sortAscending -> base.sortedBy { it.name }
+            else -> base.sortedByDescending { it.name }
+        }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp)
+            .background(Color.White)
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Header + View Mode Toggle + Low Stock Chip
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Finished Goods",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Search Bar + Grid/List Toggle (Dribbble top style)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Search by product or SKU", fontSize = 14.sp) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Clear")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = InkBlack,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                    )
                 )
-                Text(
-                    text = "${filteredList.size} SKUs • $totalUnits units ready",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+
+                Surface(
+                    onClick = { isGridView = !isGridView },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    color = Color.White,
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isGridView) Icons.Default.ViewAgenda else Icons.Default.GridView,
+                            contentDescription = "Toggle View",
+                            tint = InkBlack
+                        )
+                    }
+                }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                FilterChip(
-                    selected = showLowStockOnly,
-                    onClick = { showLowStockOnly = !showLowStockOnly },
-                    label = { Text("Low ($lowStockCount)", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = if (showLowStockOnly) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.error
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                )
+            Spacer(modifier = Modifier.height(10.dp))
 
-                IconButton(onClick = { isGridView = !isGridView }) {
-                    Icon(
-                        imageVector = if (isGridView) Icons.Default.ViewAgenda else Icons.Default.GridView,
-                        contentDescription = "Switch layout",
-                        tint = MaterialTheme.colorScheme.primary
+            // Category Chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                categories.forEach { cat ->
+                    val shortLabel = when (cat) {
+                        "Air Freshener (AF)" -> "AF (200ml)"
+                        "Air Freshener Refill (AFR)" -> "AF Refill"
+                        "Car Perfume (CF)" -> "Car (35ml)"
+                        "Car Perfume Refill (CFR)" -> "Car Refill"
+                        else -> "All (${finishedProducts.size})"
+                    }
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { selectedCategory = cat },
+                        label = { Text(shortLabel, fontSize = 12.sp, fontWeight = FontWeight.Medium) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = InkBlack,
+                            selectedLabelColor = Color.White,
+                            containerColor = Color.White
+                        )
                     )
+                }
+            }
+
+            actionMessage?.let { msg ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = CardDefaults.cardColors(containerColor = BrandGreenContainer)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = msg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), color = Color(0xFF14532D))
+                        TextButton(onClick = { inventoryViewModel.clearActionMessage() }) {
+                            Text("Dismiss", color = Color(0xFF14532D), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            if (filteredList.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Default.Inventory2,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("No finished products match your filter.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            } else if (isGridView) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 78.dp)
+                ) {
+                    items(filteredList, key = { it.id }) { product ->
+                        FinishedProductGridTile(
+                            product = product,
+                            onClick = { selectedProductSheet = product }
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 78.dp)
+                ) {
+                    items(filteredList, key = { it.id }) { product ->
+                        FinishedProductDribbbleCard(
+                            product = product,
+                            onClick = { selectedProductSheet = product }
+                        )
+                    }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Search Bar
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search product name or SKU...") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear")
-                    }
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Category Chips
+        // Dribbble-style Bottom Black Action Bar: FILTER | SORT BY
         Row(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .background(Color.White.copy(alpha = 0.94f))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            categories.forEach { cat ->
-                val shortLabel = when (cat) {
-                    "Air Freshener (AF)" -> "AF (200ml)"
-                    "Air Freshener Refill (AFR)" -> "AF Refill"
-                    "Car Perfume (CF)" -> "Car (35ml)"
-                    "Car Perfume Refill (CFR)" -> "Car Refill"
-                    else -> "All"
-                }
-                FilterChip(
-                    selected = selectedCategory == cat,
-                    onClick = { selectedCategory = cat },
-                    label = { Text(shortLabel, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+            Button(
+                onClick = { showLowStockOnly = !showLowStockOnly },
+                modifier = Modifier.weight(1f).height(46.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (showLowStockOnly) BrandGreen else InkBlack,
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    if (showLowStockOnly) "LOW ONLY ($lowStockCount)" else "FILTER: ALL",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
-        }
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        actionMessage?.let { msg ->
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(text = msg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { inventoryViewModel.clearActionMessage() }) {
-                        Text("Dismiss")
+            Button(
+                onClick = {
+                    if (!sortByStock) {
+                        sortByStock = true
+                        sortAscending = true
+                    } else if (sortAscending) {
+                        sortAscending = false
+                    } else {
+                        sortByStock = false
+                        sortAscending = true
                     }
-                }
-            }
-        }
-
-        if (filteredList.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Default.Inventory2,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("No finished products match your filter.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        } else if (isGridView) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 16.dp)
+                },
+                modifier = Modifier.weight(1f).height(46.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = InkBlack, contentColor = Color.White)
             ) {
-                items(filteredList, key = { it.id }) { product ->
-                    FinishedProductGridTile(
-                        product = product,
-                        onClick = { selectedProductSheet = product }
-                    )
+                Icon(Icons.Default.SwapVert, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                val sortLabel = when {
+                    sortByStock && sortAscending -> "SORT: LOWEST"
+                    sortByStock && !sortAscending -> "SORT: HIGHEST"
+                    else -> "SORT: A-Z"
                 }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 16.dp)
-            ) {
-                items(filteredList, key = { it.id }) { product ->
-                    FinishedProductListCard(
-                        product = product,
-                        onClick = { selectedProductSheet = product }
-                    )
-                }
+                Text(sortLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
 
-    // --- INTERACTIVE MODAL BOTTOM SHEET FOR PRODUCT ACTIONS ---
+    // --- DRIBBBLE-INSPIRED BLACK HEADER + WHITE BODY MODAL SHEET ---
     selectedProductSheet?.let { prod ->
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         var qtyChangeText by remember { mutableStateOf("10") }
@@ -252,147 +303,286 @@ fun FinishedGoodsScreen(
             isLow -> BrandAmber
             else -> BrandGreen
         }
+        val statusBg = when {
+            isOut -> MaterialTheme.colorScheme.errorContainer
+            isLow -> BrandAmberContainer
+            else -> BrandGreenContainer
+        }
+        val statusText = when {
+            isOut -> "OUT OF STOCK"
+            isLow -> "LOW STOCK"
+            else -> "READY"
+        }
 
         ModalBottomSheet(
             onDismissRequest = { selectedProductSheet = null },
             sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            containerColor = Color.White,
+            dragHandle = null,
+            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp)
-            ) {
-                // Sheet Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Dark Header (matching Dribbble right screen)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(InkBlack)
+                        .padding(horizontal = 20.dp, vertical = 18.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(prod.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(
-                            "${prod.sku} • ${prod.category}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = statusColor.copy(alpha = 0.14f)
+                    Text(
+                        text = prod.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text("${prod.currentStock}", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = statusColor)
-                            Text("Ready", fontSize = 10.sp, color = statusColor, fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = Color.White.copy(alpha = 0.16f)
+                            ) {
+                                Text(
+                                    text = prod.sku,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Surface(shape = RoundedCornerShape(20.dp), color = statusBg) {
+                                Text(
+                                    text = statusText,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    color = statusColor,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
+                            Text(
+                                text = "${prod.currentStock} UNITS",
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                color = InkBlack,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text("Quick Stock Adjustment", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                // Crisp White Body
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .padding(bottom = 14.dp)
                 ) {
-                    FilterChip(
-                        selected = isAddition,
-                        onClick = { isAddition = true },
-                        label = { Text("+ Add Stock") },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FilterChip(
-                        selected = !isAddition,
-                        onClick = { isAddition = false },
-                        label = { Text("- Deduct Stock") },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                    Text("Adjust Finished Stock", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = isAddition,
+                            onClick = { isAddition = true },
+                            label = { Text("+ Add Stock") },
+                            modifier = Modifier.weight(1f),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = InkBlack,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                        FilterChip(
+                            selected = !isAddition,
+                            onClick = { isAddition = false },
+                            label = { Text("- Deduct Stock") },
+                            modifier = Modifier.weight(1f),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = InkBlack,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
 
-                // One-tap quantity presets
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf("1", "5", "10", "25", "50").forEach { preset ->
-                        SuggestionChip(
-                            onClick = { qtyChangeText = preset },
-                            label = { Text(preset, fontWeight = FontWeight.SemiBold) },
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("1", "5", "10", "25", "50").forEach { preset ->
+                            SuggestionChip(
+                                onClick = { qtyChangeText = preset },
+                                label = { Text(preset, fontWeight = FontWeight.SemiBold) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = qtyChangeText,
+                            onValueChange = { qtyChangeText = it },
+                            label = { Text("Qty") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
+                        OutlinedTextField(
+                            value = remarksText,
+                            onValueChange = { remarksText = it },
+                            label = { Text("Remarks") },
+                            singleLine = true,
+                            modifier = Modifier.weight(2f)
+                        )
                     }
-                }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = qtyChangeText,
-                        onValueChange = { qtyChangeText = it },
-                        label = { Text("Qty") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = remarksText,
-                        onValueChange = { remarksText = it },
-                        label = { Text("Remarks") },
-                        singleLine = true,
-                        modifier = Modifier.weight(2f)
-                    )
-                }
+                    // Bottom SAVE / ASSEMBLE action pair (Dribbble style)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (userRole != UserRole.INVENTORY) {
+                            OutlinedButton(
+                                onClick = {
+                                    val id = prod.id
+                                    selectedProductSheet = null
+                                    onNavigateToProduce(id)
+                                },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, InkBlack)
+                            ) {
+                                Icon(Icons.Default.PrecisionManufacturing, contentDescription = null, modifier = Modifier.size(16.dp), tint = InkBlack)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("ASSEMBLE", fontWeight = FontWeight.Bold, color = InkBlack, fontSize = 12.sp)
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = { selectedProductSheet = null },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, InkBlack)
+                            ) {
+                                Text("CANCEL", fontWeight = FontWeight.Bold, color = InkBlack, fontSize = 12.sp)
+                            }
+                        }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (userRole != UserRole.INVENTORY) {
-                        OutlinedButton(
+                        Button(
                             onClick = {
-                                val id = prod.id
-                                selectedProductSheet = null
-                                onNavigateToProduce(id)
+                                val qty = qtyChangeText.toIntOrNull() ?: 0
+                                if (qty > 0) {
+                                    val finalQty = if (isAddition) qty else -qty
+                                    inventoryViewModel.updateFinishedStock(prod.id, finalQty, remarksText)
+                                    selectedProductSheet = null
+                                }
                             },
+                            enabled = (qtyChangeText.toIntOrNull() ?: 0) > 0 && !isOperating,
                             modifier = Modifier.weight(1f).height(48.dp),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = InkBlack, contentColor = Color.White)
                         ) {
-                            Icon(Icons.Default.PrecisionManufacturing, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Assemble")
+                            Text("SAVE STOCK", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
-
-                    Button(
-                        onClick = {
-                            val qty = qtyChangeText.toIntOrNull() ?: 0
-                            if (qty > 0) {
-                                val finalQty = if (isAddition) qty else -qty
-                                inventoryViewModel.updateFinishedStock(prod.id, finalQty, remarksText)
-                                selectedProductSheet = null
-                            }
-                        },
-                        enabled = (qtyChangeText.toIntOrNull() ?: 0) > 0 && !isOperating,
-                        modifier = Modifier.weight(1f).height(48.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Save Stock")
-                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FinishedProductDribbbleCard(
+    product: FinishedProduct,
+    onClick: () -> Unit
+) {
+    val isOut = product.currentStock <= 0
+    val isLow = product.currentStock in 1..10
+    val statusColor = when {
+        isOut -> MaterialTheme.colorScheme.error
+        isLow -> BrandAmber
+        else -> BrandGreen
+    }
+    val statusBg = when {
+        isOut -> MaterialTheme.colorScheme.errorContainer
+        isLow -> BrandAmberContainer
+        else -> BrandGreenContainer
+    }
+    val statusLabel = when {
+        isOut -> "OUT OF STOCK"
+        isLow -> "LOW STOCK"
+        else -> "READY"
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Text(
+                text = "${product.sku} • ${product.category}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(color = statusBg, shape = RoundedCornerShape(20.dp)) {
+                    Text(
+                        text = statusLabel,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = statusColor
+                    )
+                }
+
+                Text(
+                    text = "${product.currentStock} units",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkBlack
+                )
             }
         }
     }
@@ -410,6 +600,11 @@ private fun FinishedProductGridTile(
         isLow -> BrandAmber
         else -> BrandGreen
     }
+    val statusBg = when {
+        isOut -> MaterialTheme.colorScheme.errorContainer
+        isLow -> BrandAmberContainer
+        else -> BrandGreenContainer
+    }
     val typeTag = when {
         product.category.contains("AFR") -> "AFR"
         product.category.contains("AF") -> "AF"
@@ -421,9 +616,10 @@ private fun FinishedProductGridTile(
     Card(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, if (isOut || isLow) statusColor.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outline),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
@@ -431,24 +627,20 @@ private fun FinishedProductGridTile(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(6.dp)
-                ) {
+                Surface(color = statusBg, shape = RoundedCornerShape(20.dp)) {
                     Text(
                         text = typeTag,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = statusColor
                     )
                 }
-
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(statusColor)
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -473,91 +665,12 @@ private fun FinishedProductGridTile(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Text(
-                    text = "${product.currentStock}",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = statusColor
-                )
-                Text(
-                    text = "units",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 3.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            LinearProgressIndicator(
-                progress = { (product.currentStock / 50f).coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = statusColor,
-                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+            Text(
+                text = "${product.currentStock} units",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = InkBlack
             )
-        }
-    }
-}
-
-@Composable
-private fun FinishedProductListCard(
-    product: FinishedProduct,
-    onClick: () -> Unit
-) {
-    val isOut = product.currentStock <= 0
-    val isLow = product.currentStock in 1..10
-    val statusColor = when {
-        isOut -> MaterialTheme.colorScheme.error
-        isLow -> BrandAmber
-        else -> BrandGreen
-    }
-    val statusBg = when {
-        isOut -> MaterialTheme.colorScheme.errorContainer
-        isLow -> Color(0xFFFEF3C7)
-        else -> BrandGreenContainer
-    }
-    val statusLabel = when {
-        isOut -> "OUT"
-        isLow -> "LOW"
-        else -> "READY"
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, if (isOut || isLow) statusColor.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outline),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(product.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("${product.sku} • ${product.category}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text("${product.currentStock} u", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = statusColor)
-                Surface(color = statusBg, shape = RoundedCornerShape(6.dp)) {
-                    Text(
-                        statusLabel,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = statusColor
-                    )
-                }
-            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.ami.inventory.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Science
@@ -17,7 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -26,6 +28,7 @@ import com.ami.inventory.data.models.RawMaterial
 import com.ami.inventory.data.models.UserRole
 import com.ami.inventory.ui.theme.BrandGreen
 import com.ami.inventory.ui.theme.BrandGreenContainer
+import com.ami.inventory.ui.theme.InkBlack
 import com.ami.inventory.ui.viewmodel.InventoryViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +47,7 @@ fun InventoryScreen(
     var materialForStockIn by remember { mutableStateOf<RawMaterial?>(null) }
     var showAddMaterialDialog by remember { mutableStateOf(false) }
 
-    val groupTabs = listOf("All", "Liquids & Oils", "Packaging", "Low Stock")
+    val groupTabs = listOf("All", "Liquids", "Packaging", "Low")
     val packagingCats = setOf("Bottle", "Bottle Cap", "Box", "Packaging", "Roll")
     val liquidCats = setOf("Raw Material Base", "Fragrance Concentrate", "Ready-Made Liquid")
 
@@ -70,7 +73,11 @@ fun InventoryScreen(
         matchesGroup && matchesSubCat && matchesSearch
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -78,25 +85,29 @@ fun InventoryScreen(
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Header
-            Row(
+            // Search Bar
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Raw Materials",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${filteredList.size} items shown • $lowStockCount low stock",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+                placeholder = { Text("Search oils, bottles, caps, liquids", fontSize = 14.sp) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    focusedBorderColor = InkBlack,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                )
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -110,35 +121,20 @@ fun InventoryScreen(
                             selectedCategory = "All"
                         },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = groupTabs.size),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = InkBlack,
+                            activeContentColor = Color.White,
+                            inactiveContainerColor = Color.White,
+                            inactiveContentColor = InkBlack
+                        ),
                         label = {
                             val text = if (index == 3) "Low ($lowStockCount)" else label
-                            Text(text, fontSize = 11.sp, maxLines = 1)
+                            Text(text, fontSize = 11.sp, maxLines = 1, fontWeight = FontWeight.SemiBold)
                         }
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search oils, bottles, caps, liquids...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp)
-            )
-
-            // Sub-category filter chips when inside Liquids or Packaging
             if (subCategories.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
@@ -151,7 +147,12 @@ fun InventoryScreen(
                         FilterChip(
                             selected = selectedCategory == cat,
                             onClick = { selectedCategory = cat },
-                            label = { Text(cat, fontSize = 12.sp) }
+                            label = { Text(cat, fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = InkBlack,
+                                selectedLabelColor = Color.White,
+                                containerColor = Color.White
+                            )
                         )
                     }
                 }
@@ -163,15 +164,15 @@ fun InventoryScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     shape = RoundedCornerShape(10.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    colors = CardDefaults.cardColors(containerColor = BrandGreenContainer)
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(text = msg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text(text = msg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), color = Color(0xFF14532D))
                         TextButton(onClick = { inventoryViewModel.clearActionMessage() }) {
-                            Text("Dismiss")
+                            Text("Dismiss", color = Color(0xFF14532D), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -212,110 +213,177 @@ fun InventoryScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(16.dp),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = InkBlack,
+                contentColor = Color.White,
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Add Material") }
+                text = { Text("ADD MATERIAL", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
             )
         }
     }
 
-    // --- INTERACTIVE MODAL BOTTOM SHEET: STOCK ADJUSTMENT ---
+    // --- DRIBBBLE BLACK-HEADER MODAL BOTTOM SHEET: STOCK ADJUSTMENT ---
     materialForStockIn?.let { mat ->
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         var qtyText by remember { mutableStateOf("100") }
         var isAddition by remember { mutableStateOf(true) }
         var remarksText by remember { mutableStateOf("Supplier Delivery / Stock adjustment") }
 
+        val isLow = mat.isLowStock
+        val statusColor = if (isLow) MaterialTheme.colorScheme.error else BrandGreen
+        val statusBg = if (isLow) MaterialTheme.colorScheme.errorContainer else BrandGreenContainer
+
         ModalBottomSheet(
             onDismissRequest = { materialForStockIn = null },
             sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            containerColor = Color.White,
+            dragHandle = null,
+            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp)
-            ) {
-                Text(mat.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(
-                    "${mat.category} • Current: ${mat.currentStock} ${mat.unit} (Min: ${mat.minStockThreshold})",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(InkBlack)
+                        .padding(horizontal = 20.dp, vertical = 18.dp)
                 ) {
-                    FilterChip(
-                        selected = isAddition,
-                        onClick = { isAddition = true },
-                        label = { Text("+ Add Stock") },
-                        modifier = Modifier.weight(1f)
-                    )
-                    FilterChip(
-                        selected = !isAddition,
-                        onClick = { isAddition = false },
-                        label = { Text("- Deduct Stock") },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                    Text(mat.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(shape = RoundedCornerShape(20.dp), color = Color.White.copy(alpha = 0.16f)) {
+                                Text(
+                                    text = mat.category,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Surface(shape = RoundedCornerShape(20.dp), color = statusBg) {
+                                Text(
+                                    text = if (isLow) "LOW STOCK" else "OK",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    color = statusColor,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Quick amount chips
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf("50", "100", "500", "1000").forEach { preset ->
-                        SuggestionChip(
-                            onClick = { qtyText = preset },
-                            label = { Text(preset, fontWeight = FontWeight.SemiBold) },
-                            modifier = Modifier.weight(1f)
-                        )
+                        Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
+                            Text(
+                                text = "${mat.currentStock} ${mat.unit}",
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                color = InkBlack,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                OutlinedTextField(
-                    value = qtyText,
-                    onValueChange = { qtyText = it },
-                    label = { Text("Quantity (${mat.unit})") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = remarksText,
-                    onValueChange = { remarksText = it },
-                    label = { Text("Remarks / PO# / Reason") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Button(
-                    onClick = {
-                        val qty = qtyText.toDoubleOrNull() ?: 0.0
-                        if (qty > 0) {
-                            val finalQty = if (isAddition) qty else -qty
-                            inventoryViewModel.stockIn(mat.id, finalQty, remarksText)
-                            materialForStockIn = null
-                        }
-                    },
-                    enabled = (qtyText.toDoubleOrNull() ?: 0.0) > 0 && !isOperating,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(12.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .padding(bottom = 14.dp)
                 ) {
-                    Text("Save Stock Update", fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = isAddition,
+                            onClick = { isAddition = true },
+                            label = { Text("+ Add Stock") },
+                            modifier = Modifier.weight(1f),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = InkBlack,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                        FilterChip(
+                            selected = !isAddition,
+                            onClick = { isAddition = false },
+                            label = { Text("- Deduct Stock") },
+                            modifier = Modifier.weight(1f),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = InkBlack,
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("50", "100", "500", "1000").forEach { preset ->
+                            SuggestionChip(
+                                onClick = { qtyText = preset },
+                                label = { Text(preset, fontWeight = FontWeight.SemiBold) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = qtyText,
+                        onValueChange = { qtyText = it },
+                        label = { Text("Quantity (${mat.unit})") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = remarksText,
+                        onValueChange = { remarksText = it },
+                        label = { Text("Remarks / PO# / Reason") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { materialForStockIn = null },
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, InkBlack)
+                        ) {
+                            Text("CANCEL", fontWeight = FontWeight.Bold, color = InkBlack, fontSize = 12.sp)
+                        }
+
+                        Button(
+                            onClick = {
+                                val qty = qtyText.toDoubleOrNull() ?: 0.0
+                                if (qty > 0) {
+                                    val finalQty = if (isAddition) qty else -qty
+                                    inventoryViewModel.stockIn(mat.id, finalQty, remarksText)
+                                    materialForStockIn = null
+                                }
+                            },
+                            enabled = (qtyText.toDoubleOrNull() ?: 0.0) > 0 && !isOperating,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = InkBlack, contentColor = Color.White)
+                        ) {
+                            Text("SAVE STOCK", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
                 }
             }
         }
@@ -333,6 +401,7 @@ fun InventoryScreen(
 
         AlertDialog(
             onDismissRequest = { showAddMaterialDialog = false },
+            containerColor = Color.White,
             title = { Text("Add Raw Material") },
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -369,14 +438,15 @@ fun InventoryScreen(
                             showAddMaterialDialog = false
                         }
                     },
-                    enabled = name.isNotBlank() && !isOperating
+                    enabled = name.isNotBlank() && !isOperating,
+                    colors = ButtonDefaults.buttonColors(containerColor = InkBlack, contentColor = Color.White)
                 ) {
                     Text("Save Material")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddMaterialDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancel", color = InkBlack)
                 }
             }
         )
@@ -396,11 +466,9 @@ fun RawMaterialCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onStockInClick,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isLow) MaterialTheme.colorScheme.error.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outline
-        ),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -408,60 +476,23 @@ fun RawMaterialCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = material.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Text(
-                                text = material.category,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                        Text(
-                            text = "Lead: ${material.leadTimeDays}d",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Surface(
-                    color = statusBg,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = if (isLow) "LOW STOCK" else "OK",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        color = statusColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Text(
+                    text = material.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            val targetRef = (material.minStockThreshold * 2.0).coerceAtLeast(1.0)
-            val progress = (material.currentStock / targetRef).toFloat().coerceIn(0f, 1f)
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = statusColor,
-                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+            Text(
+                text = "${material.category} • Min: ${material.minStockThreshold} ${material.unit} • Lead: ${material.leadTimeDays}d",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -471,29 +502,22 @@ fun RawMaterialCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Surface(color = statusBg, shape = RoundedCornerShape(20.dp)) {
                     Text(
-                        text = "${material.currentStock} ${material.unit}",
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = statusColor
-                    )
-                    Text(
-                        text = "Min: ${material.minStockThreshold} • Reorder: +${material.reorderQty}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = if (isLow) "LOW STOCK" else "IN STOCK",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        color = statusColor,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
-                FilledTonalButton(
-                    onClick = onStockInClick,
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Update", fontSize = 13.sp)
-                }
+                Text(
+                    text = "${material.currentStock} ${material.unit}",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkBlack
+                )
             }
         }
     }
