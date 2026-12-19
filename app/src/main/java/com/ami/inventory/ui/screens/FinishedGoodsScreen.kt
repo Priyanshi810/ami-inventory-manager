@@ -109,7 +109,7 @@ fun FinishedGoodsScreen(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Search by product or SKU", fontSize = 14.sp) },
+                    placeholder = { Text("Search product or SKU...", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
@@ -484,7 +484,7 @@ fun FinishedGoodsScreen(
                             ) {
                                 Icon(Icons.Default.PrecisionManufacturing, contentDescription = null, modifier = Modifier.size(16.dp), tint = InkBlack)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("ASSEMBLE", fontWeight = FontWeight.Bold, color = InkBlack, fontSize = 12.sp)
+                                Text("MAKE BATCH", fontWeight = FontWeight.Bold, color = InkBlack, fontSize = 12.sp)
                             }
                         } else {
                             OutlinedButton(
@@ -602,7 +602,7 @@ fun FinishedGoodsScreen(
                         value = bulkSearch,
                         onValueChange = { bulkSearch = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search fragrance (e.g. Amber Bakhoor)...", fontSize = 13.sp) },
+                        placeholder = { Text("Search fragrance...", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                         trailingIcon = {
                             if (bulkSearch.isNotEmpty()) {

@@ -149,7 +149,7 @@ fun AdminDashboardScreen(
                 onClick = onNavigateToOrders
             )
             DribbbleActionBox(
-                title = "ASSEMBLE & MIX",
+                title = "MAKE & MIX",
                 subtitle = "Production",
                 icon = Icons.Default.PrecisionManufacturing,
                 modifier = Modifier.weight(1f),

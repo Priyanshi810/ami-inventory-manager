@@ -87,7 +87,7 @@ fun ProductionScreen(
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Assemble ready-to-sell Finished Goods via BOM or mix Bulk Ready-Made Liquid.",
+            text = "Make ready-to-sell products from materials or mix liquid batches.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -101,14 +101,14 @@ fun ProductionScreen(
                 onClick = { selectedModeTab = 0 },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                 icon = { Icon(Icons.Default.PrecisionManufacturing, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                label = { Text("Assemble Goods", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                label = { Text("Make Products", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             )
             SegmentedButton(
                 selected = selectedModeTab == 1,
                 onClick = { selectedModeTab = 1 },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                 icon = { Icon(Icons.Default.Science, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                label = { Text("Mix Bulk Liquid", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                label = { Text("Mix Liquid", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             )
         }
 
@@ -125,7 +125,7 @@ fun ProductionScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Select Product to Assemble", fontWeight = FontWeight.Bold)
+                    Text("Select Product to Make", fontWeight = FontWeight.Bold)
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -206,7 +206,7 @@ fun ProductionScreen(
                     OutlinedTextField(
                         value = assembleQtyText,
                         onValueChange = { assembleQtyText = it },
-                        label = { Text("Quantity of Finished Units to Produce") },
+                        label = { Text("Quantity to Make (Units)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
@@ -310,7 +310,7 @@ fun ProductionScreen(
                             } else {
                                 Icon(Icons.Default.PrecisionManufacturing, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Assemble & Add +$qtyToProduce to Finished Goods", fontWeight = FontWeight.Bold)
+                                Text("Make & Add +$qtyToProduce to Products", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -346,7 +346,7 @@ fun ProductionScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Mix Bulk Ready-Made Liquid", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Mix Ready-Made Liquid", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(
                         "Produces specific liquid formulation for filling AF (200ml) or CF (35ml) units.",
                         style = MaterialTheme.typography.bodySmall,

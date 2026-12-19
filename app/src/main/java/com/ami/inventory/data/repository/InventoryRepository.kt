@@ -315,8 +315,15 @@ class InventoryRepository {
     ): Result<String> {
         return try {
             firestore.runTransaction { transaction ->
-                // 1. Verify stock of each finished product
-                for (item in items) {
+                // 1. ALL READS FIRST: verify stock of each finished product
+                data class VerifiedOrderItem(
+                    val prodRef: com.google.firebase.firestore.DocumentReference,
+                    val currentStock: Int,
+                    val prodName: String,
+                    val item: OrderItem
+                )
+
+                val verifiedItems = items.map { item ->
                     val prodRef = firestore.collection("finished_products").document(item.finishedProductId)
                     val snap = transaction.get(prodRef)
                     val currentStock = snap.getLong("currentStock")?.toInt() ?: 0
@@ -325,27 +332,24 @@ class InventoryRepository {
                     if (currentStock < item.quantity && !allowNegative) {
                         throw IllegalStateException("Insufficient finished stock for '$prodName'! Available: $currentStock, Required: ${item.quantity}")
                     }
+                    VerifiedOrderItem(prodRef, currentStock, prodName, item)
                 }
 
-                // 2. Deduct from finished products & log dispatch
-                for (item in items) {
-                    val prodRef = firestore.collection("finished_products").document(item.finishedProductId)
-                    val snap = transaction.get(prodRef)
-                    val currentStock = snap.getLong("currentStock")?.toInt() ?: 0
-                    val prodName = snap.getString("name") ?: item.finishedProductName
-                    val newStock = currentStock - item.quantity
-
-                    transaction.update(prodRef, "currentStock", newStock)
+                // 2. ALL WRITES AFTER READS: deduct from finished products & log dispatch
+                val now = System.currentTimeMillis()
+                for (verified in verifiedItems) {
+                    val newStock = verified.currentStock - verified.item.quantity
+                    transaction.update(verified.prodRef, "currentStock", newStock)
 
                     val logRef = firestore.collection("stock_logs").document()
                     transaction.set(
                         logRef, mapOf(
-                            "materialId" to item.finishedProductId,
-                            "materialName" to prodName,
-                            "changeQty" to (-item.quantity).toDouble(),
+                            "materialId" to verified.item.finishedProductId,
+                            "materialName" to verified.prodName,
+                            "changeQty" to (-verified.item.quantity).toDouble(),
                             "remainingStock" to newStock.toDouble(),
                             "type" to "SALES_DISPATCH",
-                            "timestamp" to System.currentTimeMillis(),
+                            "timestamp" to now,
                             "userId" to (currentUserId ?: ""),
                             "userEmail" to (currentUserEmail ?: ""),
                             "remarks" to "Order #$orderNumber to $customerName"
@@ -366,7 +370,7 @@ class InventoryRepository {
                             "quantity" to it.quantity
                         )
                     },
-                    "timestamp" to System.currentTimeMillis(),
+                    "timestamp" to now,
                     "createdBy" to (currentUserId ?: ""),
                     "userEmail" to (currentUserEmail ?: ""),
                     "note" to "Order fulfilled from finished inventory"

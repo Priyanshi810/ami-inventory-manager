@@ -93,7 +93,7 @@ fun InventoryScreen(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search oils, bottles, caps, liquids", fontSize = 14.sp) },
+                placeholder = { Text("Search materials...", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
@@ -570,7 +570,7 @@ fun InventoryScreen(
                         value = bulkSearch,
                         onValueChange = { bulkSearch = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search oils, bottles, caps, liquids...", fontSize = 13.sp) },
+                        placeholder = { Text("Search materials...", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                         trailingIcon = {
                             if (bulkSearch.isNotEmpty()) {
