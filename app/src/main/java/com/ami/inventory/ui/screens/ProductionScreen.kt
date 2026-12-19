@@ -46,7 +46,6 @@ fun ProductionScreen(
     var selectedCategory by remember { mutableStateOf("All") }
     var selectedProduct by remember { mutableStateOf<FinishedProduct?>(null) }
     var assembleQtyText by remember { mutableStateOf("50") }
-    var allowAdminOverride by remember { mutableStateOf(false) }
     var currentBom by remember { mutableStateOf<BillOfMaterials?>(null) }
 
     // --- LIQUID MIXING STATE ---
@@ -274,17 +273,6 @@ fun ProductionScreen(
                             Text("Loading BOM formula...", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
-                        if (userRole == UserRole.ADMIN) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = allowAdminOverride,
-                                    onCheckedChange = { allowAdminOverride = it }
-                                )
-                                Text("Admin Override (allow negative material stock)", fontSize = 12.sp)
-                            }
-                        }
-
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Button(
@@ -292,8 +280,7 @@ fun ProductionScreen(
                                 if (qtyToProduce > 0) {
                                     inventoryViewModel.assembleFinishedProduct(
                                         productId = prod.id,
-                                        quantityToProduce = qtyToProduce,
-                                        allowOverride = allowAdminOverride
+                                        quantityToProduce = qtyToProduce
                                     ) { success, _ ->
                                         if (success) {
                                             assembleQtyText = "50"
@@ -467,17 +454,6 @@ fun ProductionScreen(
                         }
                     }
 
-                    if (userRole == UserRole.ADMIN) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = allowAdminOverride,
-                                onCheckedChange = { allowAdminOverride = it }
-                            )
-                            Text("Admin Override (allow negative material stock)", fontSize = 12.sp)
-                        }
-                    }
-
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Button(
@@ -486,8 +462,7 @@ fun ProductionScreen(
                                 inventoryViewModel.mixLiquid(
                                     liquidType = selectedLiquidType,
                                     fragranceName = selectedFragranceName,
-                                    liquidVolumeToMixMl = volumeMl,
-                                    allowOverride = allowAdminOverride
+                                    liquidVolumeToMixMl = volumeMl
                                 ) { success, _ ->
                                     if (success) {
                                         mixVolumeMlText = "5000"

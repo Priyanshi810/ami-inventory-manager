@@ -113,12 +113,11 @@ class InventoryViewModel(
         orderNumber: String,
         customerName: String,
         items: List<OrderItem>,
-        allowNegative: Boolean = false,
         onComplete: (Boolean, String) -> Unit
     ) {
         viewModelScope.launch {
             _isOperating.value = true
-            val result = repository.fulfillSalesOrder(orderNumber, customerName, items, allowNegative)
+            val result = repository.fulfillSalesOrder(orderNumber, customerName, items)
             _isOperating.value = false
             if (result.isSuccess) {
                 val msg = result.getOrNull() ?: "Order dispatched!"
@@ -136,12 +135,11 @@ class InventoryViewModel(
     fun assembleFinishedProduct(
         productId: String,
         quantityToProduce: Int,
-        allowOverride: Boolean = false,
         onComplete: (Boolean, String) -> Unit
     ) {
         viewModelScope.launch {
             _isOperating.value = true
-            val result = repository.assembleFinishedProduct(productId, quantityToProduce, allowOverride)
+            val result = repository.assembleFinishedProduct(productId, quantityToProduce)
             _isOperating.value = false
             if (result.isSuccess) {
                 val msg = result.getOrNull() ?: "Production completed!"
@@ -160,12 +158,11 @@ class InventoryViewModel(
         liquidType: String,
         fragranceName: String,
         liquidVolumeToMixMl: Double,
-        allowOverride: Boolean = false,
         onComplete: (Boolean, String) -> Unit
     ) {
         viewModelScope.launch {
             _isOperating.value = true
-            val result = repository.mixReadyMadeLiquid(liquidType, fragranceName, liquidVolumeToMixMl, allowOverride)
+            val result = repository.mixReadyMadeLiquid(liquidType, fragranceName, liquidVolumeToMixMl)
             _isOperating.value = false
             if (result.isSuccess) {
                 val msg = result.getOrNull() ?: "Liquid mixed successfully!"

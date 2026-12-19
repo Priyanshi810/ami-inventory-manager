@@ -310,8 +310,7 @@ class InventoryRepository {
     suspend fun fulfillSalesOrder(
         orderNumber: String,
         customerName: String,
-        items: List<OrderItem>,
-        allowNegative: Boolean = false
+        items: List<OrderItem>
     ): Result<String> {
         return try {
             firestore.runTransaction { transaction ->
@@ -329,7 +328,7 @@ class InventoryRepository {
                     val currentStock = snap.getLong("currentStock")?.toInt() ?: 0
                     val prodName = snap.getString("name") ?: item.finishedProductName
 
-                    if (currentStock < item.quantity && !allowNegative) {
+                    if (currentStock < item.quantity) {
                         throw IllegalStateException("Insufficient finished stock for '$prodName'! Available: $currentStock, Required: ${item.quantity}")
                     }
                     VerifiedOrderItem(prodRef, currentStock, prodName, item)
@@ -388,8 +387,7 @@ class InventoryRepository {
     // Deducts Ready-Made Liquid + Bottles + Caps + Packaging and INCREASES Finished Goods Stock
     suspend fun assembleFinishedProduct(
         productId: String,
-        quantityToProduce: Int,
-        allowOverride: Boolean = false
+        quantityToProduce: Int
     ): Result<String> {
         return try {
             val bom = getBomForProduct(productId)
@@ -401,37 +399,41 @@ class InventoryRepository {
                 val prodName = prodSnap.getString("name") ?: bom.finishedProductName
                 val currentProdStock = prodSnap.getLong("currentStock")?.toInt() ?: 0
 
-                // 1. Verify stock of all BOM components (Ready-made liquid, bottles, caps, packaging)
-                for (bomItem in bom.items) {
+                // 1. ALL READS FIRST: verify stock of all BOM components
+                data class VerifiedBomItem(
+                    val matRef: com.google.firebase.firestore.DocumentReference,
+                    val currentStock: Double,
+                    val totalNeeded: Double,
+                    val bomItem: BomItem
+                )
+
+                val verifiedBomItems = bom.items.map { bomItem ->
                     val matRef = firestore.collection("raw_materials").document(bomItem.materialId)
                     val matSnap = transaction.get(matRef)
                     val availableStock = matSnap.getDouble("currentStock") ?: 0.0
                     val totalNeeded = bomItem.quantityRequired * quantityToProduce
 
-                    if (availableStock < totalNeeded && !allowOverride) {
+                    if (availableStock < totalNeeded) {
                         throw IllegalStateException("Insufficient '${bomItem.materialName}'! Needed: $totalNeeded ${bomItem.unit}, Available: $availableStock ${bomItem.unit}")
                     }
+                    VerifiedBomItem(matRef, availableStock, totalNeeded, bomItem)
                 }
 
-                // 2. Deduct BOM components
-                for (bomItem in bom.items) {
-                    val matRef = firestore.collection("raw_materials").document(bomItem.materialId)
-                    val matSnap = transaction.get(matRef)
-                    val currentStock = matSnap.getDouble("currentStock") ?: 0.0
-                    val totalNeeded = bomItem.quantityRequired * quantityToProduce
-                    val newStock = currentStock - totalNeeded
-
-                    transaction.update(matRef, "currentStock", newStock)
+                // 2. ALL WRITES AFTER READS: deduct BOM components & credit finished product
+                val now = System.currentTimeMillis()
+                for (verified in verifiedBomItems) {
+                    val newStock = verified.currentStock - verified.totalNeeded
+                    transaction.update(verified.matRef, "currentStock", newStock)
 
                     val logRef = firestore.collection("stock_logs").document()
                     transaction.set(
                         logRef, mapOf(
-                            "materialId" to bomItem.materialId,
-                            "materialName" to bomItem.materialName,
-                            "changeQty" to -totalNeeded,
+                            "materialId" to verified.bomItem.materialId,
+                            "materialName" to verified.bomItem.materialName,
+                            "changeQty" to -verified.totalNeeded,
                             "remainingStock" to newStock,
                             "type" to "BOM_ASSEMBLY_DEDUCT",
-                            "timestamp" to System.currentTimeMillis(),
+                            "timestamp" to now,
                             "userId" to (currentUserId ?: ""),
                             "userEmail" to (currentUserEmail ?: ""),
                             "remarks" to "Consumed to produce $quantityToProduce units of $prodName"
@@ -451,7 +453,7 @@ class InventoryRepository {
                         "changeQty" to quantityToProduce.toDouble(),
                         "remainingStock" to newProdStock.toDouble(),
                         "type" to "FINISHED_GOODS_PRODUCED",
-                        "timestamp" to System.currentTimeMillis(),
+                        "timestamp" to now,
                         "userId" to (currentUserId ?: ""),
                         "userEmail" to (currentUserEmail ?: ""),
                         "remarks" to "Batch assembly: +$quantityToProduce units produced"
@@ -472,8 +474,7 @@ class InventoryRepository {
     suspend fun mixReadyMadeLiquid(
         liquidType: String, // "AF/AFR" or "CF/CFR"
         fragranceName: String,
-        liquidVolumeToMixMl: Double,
-        allowOverride: Boolean = false
+        liquidVolumeToMixMl: Double
     ): Result<String> {
         return try {
             val slug = fragranceName.lowercase().replace(" ", "_").replace("(", "").replace(")", "")
@@ -507,11 +508,9 @@ class InventoryRepository {
                 val waterStock = waterSnap.getDouble("currentStock") ?: 0.0
                 val currentLiquidStock = liqSnap.getDouble("currentStock") ?: 0.0
 
-                if (!allowOverride) {
-                    if (fragStock < requiredFragOil) throw IllegalStateException("Insufficient Fragrance Oil ($fragranceName)! Needed: ${String.format("%.1f", requiredFragOil)} ml, Available: $fragStock ml")
-                    if (sarvStock < requiredSarvonol) throw IllegalStateException("Insufficient Sarvonol! Needed: ${String.format("%.1f", requiredSarvonol)} ml, Available: $sarvStock ml")
-                    if (waterStock < requiredHeavyWater) throw IllegalStateException("Insufficient Heavy Water! Needed: ${String.format("%.1f", requiredHeavyWater)} ml, Available: $waterStock ml")
-                }
+                if (fragStock < requiredFragOil) throw IllegalStateException("Insufficient Fragrance Oil ($fragranceName)! Needed: ${String.format("%.1f", requiredFragOil)} ml, Available: $fragStock ml")
+                if (sarvStock < requiredSarvonol) throw IllegalStateException("Insufficient Sarvonol! Needed: ${String.format("%.1f", requiredSarvonol)} ml, Available: $sarvStock ml")
+                if (waterStock < requiredHeavyWater) throw IllegalStateException("Insufficient Heavy Water! Needed: ${String.format("%.1f", requiredHeavyWater)} ml, Available: $waterStock ml")
 
                 // Deduct ingredients
                 transaction.update(fragRef, "currentStock", fragStock - requiredFragOil)
@@ -620,37 +619,37 @@ class InventoryRepository {
         // 1. Common Materials (25 items)
         val commonMaterials = listOf(
             // Bottle
-            RawMaterial(id = "mat_bot_af_200", name = "AF Empty Bottle 200ml", category = "Bottle", currentStock = 1200.0, unit = "pcs", minStockThreshold = 250.0, reorderQty = 1000.0, leadTimeDays = 7),
+            RawMaterial(id = "mat_bot_af_200", name = "AF Empty Bottle 200ml", category = "Bottle", currentStock = 1200.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 1000.0, leadTimeDays = 7),
             RawMaterial(id = "mat_bot_af_ref", name = "AF Refill Bottle", category = "Bottle", currentStock = 1000.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 800.0, leadTimeDays = 7),
-            RawMaterial(id = "mat_bot_cf_35", name = "CF Empty Bottle 35ml", category = "Bottle", currentStock = 1500.0, unit = "pcs", minStockThreshold = 300.0, reorderQty = 1200.0, leadTimeDays = 7),
+            RawMaterial(id = "mat_bot_cf_35", name = "CF Empty Bottle 35ml", category = "Bottle", currentStock = 1500.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 1200.0, leadTimeDays = 7),
             RawMaterial(id = "mat_bot_cf_ref", name = "CF Refill Bottle", category = "Bottle", currentStock = 900.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 800.0, leadTimeDays = 7),
 
             // Bottle Cap
-            RawMaterial(id = "mat_cap_afr_out", name = "Bottle outer cap (AFR)", category = "Bottle Cap", currentStock = 1100.0, unit = "pcs", minStockThreshold = 250.0, reorderQty = 1000.0, leadTimeDays = 5),
+            RawMaterial(id = "mat_cap_afr_out", name = "Bottle outer cap (AFR)", category = "Bottle Cap", currentStock = 1100.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 1000.0, leadTimeDays = 5),
             RawMaterial(id = "mat_cap_cfr_out", name = "Bottle outer cap (CFR)", category = "Bottle Cap", currentStock = 950.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 800.0, leadTimeDays = 5),
-            RawMaterial(id = "mat_cap_cf_black_in", name = "Inner Cap (Black - CF)", category = "Bottle Cap", currentStock = 1400.0, unit = "pcs", minStockThreshold = 300.0, reorderQty = 1200.0, leadTimeDays = 5),
-            RawMaterial(id = "mat_cap_af_std_in", name = "Inner Cap (Standard - AF)", category = "Bottle Cap", currentStock = 1300.0, unit = "pcs", minStockThreshold = 250.0, reorderQty = 1000.0, leadTimeDays = 5),
+            RawMaterial(id = "mat_cap_cf_black_in", name = "Inner Cap (Black - CF)", category = "Bottle Cap", currentStock = 1400.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 1200.0, leadTimeDays = 5),
+            RawMaterial(id = "mat_cap_af_std_in", name = "Inner Cap (Standard - AF)", category = "Bottle Cap", currentStock = 1300.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 1000.0, leadTimeDays = 5),
 
             // Box
-            RawMaterial(id = "mat_box_afr_brown", name = "Brown Box (AFR)", category = "Box", currentStock = 850.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 800.0, leadTimeDays = 6),
-            RawMaterial(id = "mat_box_cfr_brown", name = "Brown Box (CFR)", category = "Box", currentStock = 800.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 800.0, leadTimeDays = 6),
+            RawMaterial(id = "mat_box_afr_brown", name = "Brown Box (AFR)", category = "Box", currentStock = 850.0, unit = "pcs", minStockThreshold = 100.0, reorderQty = 800.0, leadTimeDays = 6),
+            RawMaterial(id = "mat_box_cfr_brown", name = "Brown Box (CFR)", category = "Box", currentStock = 800.0, unit = "pcs", minStockThreshold = 100.0, reorderQty = 800.0, leadTimeDays = 6),
             RawMaterial(id = "mat_box_courier_1", name = "Courier Box 1", category = "Box", currentStock = 500.0, unit = "pcs", minStockThreshold = 100.0, reorderQty = 500.0, leadTimeDays = 4),
             RawMaterial(id = "mat_box_courier_2", name = "Courier Box 2", category = "Box", currentStock = 450.0, unit = "pcs", minStockThreshold = 100.0, reorderQty = 500.0, leadTimeDays = 4),
             RawMaterial(id = "mat_box_courier_3", name = "Courier Box 3", category = "Box", currentStock = 400.0, unit = "pcs", minStockThreshold = 100.0, reorderQty = 400.0, leadTimeDays = 4),
             RawMaterial(id = "mat_box_courier_4", name = "Courier Box 4", category = "Box", currentStock = 350.0, unit = "pcs", minStockThreshold = 100.0, reorderQty = 400.0, leadTimeDays = 4),
 
             // Packaging & Accessories
-            RawMaterial(id = "mat_pkg_cf_envelope", name = "Envelope (CF)", category = "Packaging", currentStock = 1200.0, unit = "pcs", minStockThreshold = 250.0, reorderQty = 1000.0, leadTimeDays = 4),
-            RawMaterial(id = "mat_pkg_hanging_tag", name = "Hanging Tag", category = "Packaging", currentStock = 1400.0, unit = "pcs", minStockThreshold = 300.0, reorderQty = 1200.0, leadTimeDays = 4),
-            RawMaterial(id = "mat_pkg_cf_tray", name = "Holding Tray (CF)", category = "Packaging", currentStock = 1300.0, unit = "pcs", minStockThreshold = 250.0, reorderQty = 1000.0, leadTimeDays = 5),
+            RawMaterial(id = "mat_pkg_cf_envelope", name = "Envelope (CF)", category = "Packaging", currentStock = 1200.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 1000.0, leadTimeDays = 4),
+            RawMaterial(id = "mat_pkg_hanging_tag", name = "Hanging Tag", category = "Packaging", currentStock = 1400.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 1200.0, leadTimeDays = 4),
+            RawMaterial(id = "mat_pkg_cf_tray", name = "Holding Tray (CF)", category = "Packaging", currentStock = 1300.0, unit = "pcs", minStockThreshold = 200.0, reorderQty = 1000.0, leadTimeDays = 5),
             RawMaterial(id = "mat_pkg_string", name = "String", category = "Packaging", currentStock = 2000.0, unit = "pcs", minStockThreshold = 400.0, reorderQty = 1500.0, leadTimeDays = 3),
 
             // Raw Base Chemicals
-            RawMaterial(id = "mat_base_heavy_water", name = "Heavy Water", category = "Raw Material Base", currentStock = 50000.0, unit = "ml", minStockThreshold = 10000.0, reorderQty = 40000.0, leadTimeDays = 3),
-            RawMaterial(id = "mat_base_sarvonol", name = "Sarvonol", category = "Raw Material Base", currentStock = 25000.0, unit = "ml", minStockThreshold = 5000.0, reorderQty = 20000.0, leadTimeDays = 3),
+            RawMaterial(id = "mat_base_heavy_water", name = "Heavy Water", category = "Raw Material Base", currentStock = 50000.0, unit = "ml", minStockThreshold = 3000.0, reorderQty = 40000.0, leadTimeDays = 3),
+            RawMaterial(id = "mat_base_sarvonol", name = "Sarvonol", category = "Raw Material Base", currentStock = 25000.0, unit = "ml", minStockThreshold = 3000.0, reorderQty = 20000.0, leadTimeDays = 3),
 
             // Paper
-            RawMaterial(id = "mat_paper_a4_sheets", name = "A4 Paper (Sheets)", category = "Paper", currentStock = 1500.0, unit = "sheets", minStockThreshold = 300.0, reorderQty = 1000.0, leadTimeDays = 2),
+            RawMaterial(id = "mat_paper_a4_sheets", name = "A4 Paper (Sheets)", category = "Paper", currentStock = 1500.0, unit = "sheets", minStockThreshold = 30.0, reorderQty = 1000.0, leadTimeDays = 2),
 
             // Roll
             RawMaterial(id = "mat_roll_shrink_af", name = "Shrinkage Roll (AF)", category = "Roll", currentStock = 800.0, unit = "pcs", minStockThreshold = 150.0, reorderQty = 600.0, leadTimeDays = 4),
@@ -751,7 +750,7 @@ class InventoryRepository {
                     "category" to "Ready-Made Liquid",
                     "currentStock" to 15000.0,
                     "unit" to "ml",
-                    "minStockThreshold" to 3000.0,
+                    "minStockThreshold" to 2000.0,
                     "reorderQty" to 10000.0,
                     "leadTimeDays" to 2
                 )

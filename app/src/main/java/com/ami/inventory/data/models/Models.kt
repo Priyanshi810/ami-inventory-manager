@@ -32,7 +32,8 @@ data class FinishedProduct(
     val name: String = "",
     val category: String = "Air Freshener (AF)", // "Air Freshener (AF)", "Air Freshener Refill (AFR)", "Car Perfume (CF)", "Car Perfume Refill (CFR)"
     val sku: String = "",
-    val currentStock: Int = 0
+    val currentStock: Int = 0,
+    val minStockThreshold: Int = 50
 ) {
     val shortTag: String
         get() = when {

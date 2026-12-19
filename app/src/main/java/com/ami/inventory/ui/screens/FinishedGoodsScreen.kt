@@ -71,12 +71,12 @@ fun FinishedGoodsScreen(
         "Car Perfume Refill (CFR)"
     )
 
-    val lowStockCount = remember(finishedProducts) { finishedProducts.count { it.currentStock <= 10 } }
+    val lowStockCount = remember(finishedProducts) { finishedProducts.count { it.currentStock <= it.minStockThreshold } }
 
     val filteredList = remember(finishedProducts, selectedCategory, showLowStockOnly, searchQuery, sortAscending, sortByStock) {
         val base = finishedProducts.filter {
             (selectedCategory == "All" || it.category.equals(selectedCategory, ignoreCase = true)) &&
-                    (!showLowStockOnly || it.currentStock <= 10) &&
+                    (!showLowStockOnly || it.currentStock <= it.minStockThreshold) &&
                     (it.name.contains(searchQuery, ignoreCase = true) || it.sku.contains(searchQuery, ignoreCase = true))
         }
         when {
@@ -313,7 +313,7 @@ fun FinishedGoodsScreen(
         var remarksText by remember { mutableStateOf("Manual physical inventory count") }
 
         val isOut = prod.currentStock <= 0
-        val isLow = prod.currentStock in 1..10
+        val isLow = prod.currentStock in 1..prod.minStockThreshold
         val statusColor = when {
             isOut -> MaterialTheme.colorScheme.error
             isLow -> BrandAmber
@@ -803,7 +803,7 @@ private fun FinishedProductDribbbleCard(
     onClick: () -> Unit
 ) {
     val isOut = product.currentStock <= 0
-    val isLow = product.currentStock in 1..10
+    val isLow = product.currentStock in 1..product.minStockThreshold
     val statusColor = when {
         isOut -> MaterialTheme.colorScheme.error
         isLow -> BrandAmber
@@ -887,7 +887,7 @@ private fun FinishedProductGridTile(
     onClick: () -> Unit
 ) {
     val isOut = product.currentStock <= 0
-    val isLow = product.currentStock in 1..10
+    val isLow = product.currentStock in 1..product.minStockThreshold
     val statusColor = when {
         isOut -> MaterialTheme.colorScheme.error
         isLow -> BrandAmber

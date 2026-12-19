@@ -64,7 +64,6 @@ fun OrdersScreen(
     }
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
-    var allowAdminOverride by remember { mutableStateOf(false) }
     val qtyMap = remember { mutableStateMapOf<String, String>() }
 
     // Recent Orders Search
@@ -375,21 +374,6 @@ fun OrdersScreen(
                     shadowElevation = 6.dp
                 ) {
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        if (userRole == UserRole.ADMIN && cartItems.isNotEmpty()) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            ) {
-                                Checkbox(
-                                    checked = allowAdminOverride,
-                                    onCheckedChange = { allowAdminOverride = it },
-                                    modifier = Modifier.size(28.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Admin Override (allow negative stock)", fontSize = 11.sp)
-                            }
-                        }
-
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -414,8 +398,7 @@ fun OrdersScreen(
                                     inventoryViewModel.fulfillSalesOrder(
                                         orderNumber = orderNumber.trim(),
                                         customerName = if (customerName.isNotBlank()) customerName.trim() else "Customer",
-                                        items = cartItems,
-                                        allowNegative = allowAdminOverride
+                                        items = cartItems
                                     ) { success, _ ->
                                         if (success) {
                                             qtyMap.clear()
