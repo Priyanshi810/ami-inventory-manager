@@ -33,7 +33,23 @@ data class FinishedProduct(
     val category: String = "Air Freshener (AF)", // "Air Freshener (AF)", "Air Freshener Refill (AFR)", "Car Perfume (CF)", "Car Perfume Refill (CFR)"
     val sku: String = "",
     val currentStock: Int = 0
-)
+) {
+    val shortTag: String
+        get() = when {
+            category.contains("AFR") -> "AFR"
+            category.contains("AF") -> "AF"
+            category.contains("CFR") -> "CFR"
+            category.contains("CF") -> "CF"
+            else -> category
+        }
+
+    val shortDisplayName: String
+        get() {
+            val scent = if (name.contains(" - ")) name.substringAfter(" - ").trim()
+            else name.substringBefore("(").trim()
+            return if (scent.isNotBlank()) "$scent($shortTag)" else name
+        }
+}
 
 data class BomItem(
     val materialId: String = "",

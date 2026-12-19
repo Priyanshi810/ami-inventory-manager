@@ -137,10 +137,17 @@ fun ProductionScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         categories.forEach { cat ->
+                            val shortLabel = when (cat) {
+                                "Air Freshener (AF)" -> "AF"
+                                "Air Freshener Refill (AFR)" -> "AFR"
+                                "Car Perfume (CF)" -> "CF"
+                                "Car Perfume Refill (CFR)" -> "CFR"
+                                else -> "All"
+                            }
                             FilterChip(
                                 selected = selectedCategory == cat,
                                 onClick = { selectedCategory = cat },
-                                label = { Text(cat, fontSize = 11.sp) }
+                                label = { Text(shortLabel, fontSize = 11.sp) }
                             )
                         }
                     }
@@ -154,7 +161,7 @@ fun ProductionScreen(
                         onExpandedChange = { expanded = !expanded }
                     ) {
                         OutlinedTextField(
-                            value = selectedProduct?.let { "${it.name} (Current: ${it.currentStock} units)" } ?: "Choose Finished Product...",
+                            value = selectedProduct?.let { "${it.shortDisplayName} (Current: ${it.currentStock} units)" } ?: "Choose Finished Product...",
                             onValueChange = {},
                             readOnly = true,
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
@@ -166,7 +173,7 @@ fun ProductionScreen(
                         ) {
                             filteredProducts.forEach { prod ->
                                 DropdownMenuItem(
-                                    text = { Text("${prod.name} (${prod.sku})") },
+                                    text = { Text("${prod.shortDisplayName} (${prod.sku})") },
                                     onClick = {
                                         selectedProduct = prod
                                         expanded = false

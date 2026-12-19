@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ami.inventory",
+      "sha256_cert_fingerprints": [
+        "BC:C2:5E:CE:98:ED:C7:A0:23:9B:18:10:56:4D:DD:91:53:84:B0:10:D0:CB:C8:5C:67:C3:99:A9:60:B8:17:95"
+      ]
+    }
+  }
+]

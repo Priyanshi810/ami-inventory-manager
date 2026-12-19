@@ -2,6 +2,7 @@ package com.ami.inventory.data.repository
 
 import com.ami.inventory.data.models.*
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
@@ -47,6 +48,21 @@ class InventoryRepository {
             "role" to profile.role.name
         )
         firestore.collection("users").document(profile.uid).set(map).await()
+    }
+
+    suspend fun isStaffEmailRegistered(email: String): Boolean {
+        val trimmed = email.trim()
+        val exact = firestore.collection("users")
+            .whereEqualTo("email", trimmed)
+            .limit(1)
+            .get()
+            .await()
+        if (!exact.isEmpty) return true
+
+        val allUsers = firestore.collection("users").get().await()
+        return allUsers.documents.any {
+            it.getString("email")?.equals(trimmed, ignoreCase = true) == true
+        }
     }
 
     // --- RAW MATERIALS & READY-MADE LIQUIDS FLOW ---
@@ -117,6 +133,50 @@ class InventoryRepository {
         }.await()
     }
 
+    suspend fun bulkStockInMaterials(
+        updates: List<Pair<RawMaterial, Double>>,
+        remarks: String
+    ) {
+        val nonZero = updates.filter { it.second != 0.0 }
+        if (nonZero.isEmpty()) return
+
+        val col = firestore.collection("raw_materials")
+        val logsCol = firestore.collection("stock_logs")
+        val now = System.currentTimeMillis()
+        val uid = currentUserId ?: ""
+        val email = currentUserEmail ?: ""
+
+        nonZero.chunked(200).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { (mat, addedQty) ->
+                val docRef = col.document(mat.id)
+                val newStock = (mat.currentStock + addedQty).coerceAtLeast(0.0)
+                if (addedQty > 0) {
+                    batch.update(docRef, "currentStock", FieldValue.increment(addedQty))
+                } else {
+                    batch.update(docRef, "currentStock", newStock)
+                }
+
+                val logRef = logsCol.document()
+                batch.set(
+                    logRef,
+                    mapOf(
+                        "materialId" to mat.id,
+                        "materialName" to mat.name,
+                        "changeQty" to addedQty,
+                        "remainingStock" to newStock,
+                        "type" to if (addedQty >= 0) "PURCHASE_IN" else "MANUAL_ADJUST",
+                        "timestamp" to now,
+                        "userId" to uid,
+                        "userEmail" to email,
+                        "remarks" to remarks
+                    )
+                )
+            }
+            batch.commit().await()
+        }
+    }
+
     // --- FINISHED PRODUCTS FLOW ---
     fun getFinishedProductsFlow(): Flow<List<FinishedProduct>> = callbackFlow {
         val listener = firestore.collection("finished_products")
@@ -164,6 +224,51 @@ class InventoryRepository {
                 )
             )
         }.await()
+    }
+
+    suspend fun bulkUpdateFinishedProductStock(
+        updates: List<Pair<FinishedProduct, Int>>,
+        remarks: String
+    ) {
+        val nonZero = updates.filter { it.second != 0 }
+        if (nonZero.isEmpty()) return
+
+        val col = firestore.collection("finished_products")
+        val logsCol = firestore.collection("stock_logs")
+        val now = System.currentTimeMillis()
+        val uid = currentUserId ?: ""
+        val email = currentUserEmail ?: ""
+
+        // Each item = 1 product update + 1 audit log = 2 ops -> chunk by 200 items (400 ops < 500 Firestore limit)
+        nonZero.chunked(200).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { (prod, addedQty) ->
+                val docRef = col.document(prod.id)
+                val newStock = (prod.currentStock + addedQty).coerceAtLeast(0)
+                if (addedQty > 0) {
+                    batch.update(docRef, "currentStock", FieldValue.increment(addedQty.toLong()))
+                } else {
+                    batch.update(docRef, "currentStock", newStock)
+                }
+
+                val logRef = logsCol.document()
+                batch.set(
+                    logRef,
+                    mapOf(
+                        "materialId" to prod.id,
+                        "materialName" to prod.name,
+                        "changeQty" to addedQty.toDouble(),
+                        "remainingStock" to newStock.toDouble(),
+                        "type" to "FINISHED_GOODS_ADJUST",
+                        "timestamp" to now,
+                        "userId" to uid,
+                        "userEmail" to email,
+                        "remarks" to remarks
+                    )
+                )
+            }
+            batch.commit().await()
+        }
     }
 
     // --- SALES ORDERS / DISPATCH (DIRECTLY SUBTRACTS FINISHED PRODUCTS) ---
@@ -681,7 +786,14 @@ class InventoryRepository {
                 val code = String.format("%02d", index + 1)
                 val sku = "${line.skuPrefix}-$code"
                 val prodId = "prod_${sku.lowercase().replace("-", "_")}"
-                val prodName = "${line.categoryName} - ${fragrance.name}"
+                val shortTag = when {
+                    line.categoryName.contains("AFR") -> "AFR"
+                    line.categoryName.contains("AF") -> "AF"
+                    line.categoryName.contains("CFR") -> "CFR"
+                    line.categoryName.contains("CF") -> "CF"
+                    else -> line.categoryName
+                }
+                val prodName = "${fragrance.name}($shortTag)"
 
                 val prodRef = finishedProductsCol.document(prodId)
                 batch.set(

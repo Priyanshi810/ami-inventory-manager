@@ -119,10 +119,17 @@ fun OrdersScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     categories.forEach { cat ->
+                        val shortLabel = when (cat) {
+                            "Air Freshener (AF)" -> "AF"
+                            "Air Freshener Refill (AFR)" -> "AFR"
+                            "Car Perfume (CF)" -> "CF"
+                            "Car Perfume Refill (CFR)" -> "CFR"
+                            else -> "All"
+                        }
                         FilterChip(
                             selected = selectedCategory == cat,
                             onClick = { selectedCategory = cat },
-                            label = { Text(cat, fontSize = 11.sp) }
+                            label = { Text(shortLabel, fontSize = 11.sp) }
                         )
                     }
                 }
@@ -136,7 +143,7 @@ fun OrdersScreen(
                     onExpandedChange = { expanded = !expanded }
                 ) {
                     OutlinedTextField(
-                        value = selectedProductToAdd?.let { "${it.name} (In stock: ${it.currentStock})" } ?: "Select Finished Product...",
+                        value = selectedProductToAdd?.let { "${it.shortDisplayName} (In stock: ${it.currentStock})" } ?: "Select Finished Product...",
                         onValueChange = {},
                         readOnly = true,
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
@@ -150,7 +157,7 @@ fun OrdersScreen(
                             DropdownMenuItem(
                                 text = {
                                     Column {
-                                        Text("${prod.name} (${prod.sku})", fontWeight = FontWeight.SemiBold)
+                                        Text("${prod.shortDisplayName} (${prod.sku})", fontWeight = FontWeight.SemiBold)
                                         Text("Available Ready Stock: ${prod.currentStock} units", fontSize = 12.sp, color = if (prod.currentStock > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                                     }
                                 },
@@ -184,13 +191,13 @@ fun OrdersScreen(
                             val prod = selectedProductToAdd
                             val qty = quantityText.toIntOrNull() ?: 0
                             if (prod != null && qty > 0) {
-                                orderItems.add(
-                                    OrderItem(
-                                        finishedProductId = prod.id,
-                                        finishedProductName = prod.name,
-                                        quantity = qty
+                                    orderItems.add(
+                                        OrderItem(
+                                            finishedProductId = prod.id,
+                                            finishedProductName = prod.shortDisplayName,
+                                            quantity = qty
+                                        )
                                     )
-                                )
                                 selectedProductToAdd = null
                                 quantityText = "10"
                             }

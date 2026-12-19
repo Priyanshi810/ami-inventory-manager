@@ -61,6 +61,22 @@ class InventoryViewModel(
         }
     }
 
+    fun bulkStockIn(updates: List<Pair<RawMaterial, Double>>, remarks: String) {
+        val nonZero = updates.filter { it.second != 0.0 }
+        if (nonZero.isEmpty()) return
+        viewModelScope.launch {
+            _isOperating.value = true
+            try {
+                repository.bulkStockInMaterials(nonZero, remarks)
+                _actionMessage.value = "Updated stock for ${nonZero.size} raw material(s)!"
+            } catch (e: Exception) {
+                _actionMessage.value = "Failed bulk material update: ${e.message}"
+            } finally {
+                _isOperating.value = false
+            }
+        }
+    }
+
     // --- MANUAL STOCK ADJUSTMENT (FINISHED GOODS) ---
     fun updateFinishedStock(productId: String, addedQty: Int, remarks: String) {
         viewModelScope.launch {
@@ -70,6 +86,22 @@ class InventoryViewModel(
                 _actionMessage.value = "Finished goods stock updated!"
             } catch (e: Exception) {
                 _actionMessage.value = "Failed to update stock: ${e.message}"
+            } finally {
+                _isOperating.value = false
+            }
+        }
+    }
+
+    fun bulkUpdateFinishedStock(updates: List<Pair<FinishedProduct, Int>>, remarks: String) {
+        val nonZero = updates.filter { it.second != 0 }
+        if (nonZero.isEmpty()) return
+        viewModelScope.launch {
+            _isOperating.value = true
+            try {
+                repository.bulkUpdateFinishedProductStock(nonZero, remarks)
+                _actionMessage.value = "Updated stock for ${nonZero.size} finished product(s)!"
+            } catch (e: Exception) {
+                _actionMessage.value = "Failed bulk update: ${e.message}"
             } finally {
                 _isOperating.value = false
             }

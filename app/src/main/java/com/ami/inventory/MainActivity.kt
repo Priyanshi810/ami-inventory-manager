@@ -1,5 +1,6 @@
 package com.ami.inventory
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleResetIntent(intent)
         setContent {
             AMIInventoryManagerTheme {
                 MainAppEntry(
@@ -37,6 +39,21 @@ class MainActivity : ComponentActivity() {
                     inventoryViewModel = inventoryViewModel
                 )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleResetIntent(intent)
+    }
+
+    private fun handleResetIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        val mode = data.getQueryParameter("mode")
+        val oobCode = data.getQueryParameter("oobCode")
+        if (!oobCode.isNullOrBlank() && (mode == null || mode == "resetPassword")) {
+            authViewModel.handlePasswordResetDeepLink(oobCode)
         }
     }
 }

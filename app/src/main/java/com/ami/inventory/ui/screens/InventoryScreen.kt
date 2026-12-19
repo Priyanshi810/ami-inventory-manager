@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ami.inventory.data.models.RawMaterial
@@ -46,6 +48,7 @@ fun InventoryScreen(
     var selectedCategory by remember { mutableStateOf("All") }
     var materialForStockIn by remember { mutableStateOf<RawMaterial?>(null) }
     var showAddMaterialDialog by remember { mutableStateOf(false) }
+    var showBulkMaterialStockSheet by remember { mutableStateOf(false) }
 
     val groupTabs = listOf("All", "Liquids", "Packaging", "Low")
     val packagingCats = setOf("Bottle", "Bottle Cap", "Box", "Packaging", "Roll")
@@ -207,17 +210,40 @@ fun InventoryScreen(
             }
         }
 
-        if (userRole == UserRole.ADMIN || userRole == UserRole.INVENTORY) {
-            ExtendedFloatingActionButton(
-                onClick = { showAddMaterialDialog = true },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-                containerColor = InkBlack,
-                contentColor = Color.White,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("ADD MATERIAL", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
-            )
+        // Dribbble-style Bottom Black Action Bar: ADD STOCK | NEW MATERIAL
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color.White.copy(alpha = 0.94f))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (rawMaterials.isNotEmpty()) {
+                Button(
+                    onClick = { showBulkMaterialStockSheet = true },
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = InkBlack, contentColor = Color.White)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("ADD STOCK", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+
+            if (userRole == UserRole.ADMIN || userRole == UserRole.INVENTORY) {
+                OutlinedButton(
+                    onClick = { showAddMaterialDialog = true },
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, InkBlack)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = InkBlack)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("NEW MATERIAL", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = InkBlack)
+                }
+            }
         }
     }
 
@@ -450,6 +476,283 @@ fun InventoryScreen(
                 }
             }
         )
+    }
+
+    // --- MULTI-MATERIAL ADD STOCK SHEET ---
+    if (showBulkMaterialStockSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        var bulkSearch by remember { mutableStateOf("") }
+        var bulkCat by remember { mutableStateOf("All") }
+        val qtyMap = remember { mutableStateMapOf<String, String>() }
+
+        val sheetCats = listOf(
+            "All",
+            "Raw Material Base",
+            "Fragrance Concentrate",
+            "Ready-Made Liquid",
+            "Bottle",
+            "Bottle Cap",
+            "Box",
+            "Packaging",
+            "Roll"
+        )
+
+        val sheetMaterials = remember(rawMaterials, bulkCat, bulkSearch) {
+            rawMaterials.filter {
+                (bulkCat == "All" || it.category.equals(bulkCat, ignoreCase = true)) &&
+                        (it.name.contains(bulkSearch, ignoreCase = true) || it.category.contains(bulkSearch, ignoreCase = true))
+            }
+        }
+
+        val pendingUpdates = remember(qtyMap.toMap(), rawMaterials) {
+            rawMaterials.mapNotNull { mat ->
+                val q = qtyMap[mat.id]?.toDoubleOrNull() ?: 0.0
+                if (q != 0.0) mat to q else null
+            }
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { showBulkMaterialStockSheet = false },
+            sheetState = sheetState,
+            containerColor = Color.White,
+            dragHandle = null,
+            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.92f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(InkBlack)
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Add Raw Material Stock",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (pendingUpdates.isNotEmpty()) BrandGreen else Color.White.copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                text = "${pendingUpdates.size} items",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Enter received quantity per material and save all together.",
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.78f)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = bulkSearch,
+                        onValueChange = { bulkSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Search oils, bottles, caps, liquids...", fontSize = 13.sp) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        trailingIcon = {
+                            if (bulkSearch.isNotEmpty()) {
+                                IconButton(onClick = { bulkSearch = "" }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        sheetCats.forEach { cat ->
+                            FilterChip(
+                                selected = bulkCat == cat,
+                                onClick = { bulkCat = cat },
+                                label = { Text(cat, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = InkBlack,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = Color.White
+                                )
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 10.dp)
+                ) {
+                    items(sheetMaterials, key = { it.id }) { mat ->
+                        val qtyStr = qtyMap[mat.id] ?: ""
+                        val qtyVal = qtyStr.toDoubleOrNull() ?: 0.0
+                        val hasChange = qtyVal != 0.0
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (hasChange) BrandGreen else MaterialTheme.colorScheme.outline
+                            ),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (hasChange) BrandGreenContainer.copy(alpha = 0.25f) else Color.White
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = mat.name,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${mat.category} • Now: ${mat.currentStock} ${mat.unit}",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.width(8.dp))
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    val step = if (mat.unit.equals("ml", ignoreCase = true)) 100.0 else 10.0
+                                    FilledIconButton(
+                                        onClick = {
+                                            val next = qtyVal - step
+                                            qtyMap[mat.id] = if (next == 0.0) "" else next.toInt().toString()
+                                        },
+                                        modifier = Modifier.size(32.dp),
+                                        colors = IconButtonDefaults.filledIconButtonColors(
+                                            containerColor = Color(0xFFF3F4F6),
+                                            contentColor = InkBlack
+                                        )
+                                    ) {
+                                        Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
+                                    }
+
+                                    OutlinedTextField(
+                                        value = qtyStr,
+                                        onValueChange = { input ->
+                                            if (input.isEmpty() || input == "-" || input.toDoubleOrNull() != null) {
+                                                qtyMap[mat.id] = input
+                                            }
+                                        },
+                                        placeholder = { Text("0", fontSize = 13.sp) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        modifier = Modifier.width(70.dp),
+                                        textStyle = LocalTextStyle.current.copy(
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+
+                                    FilledIconButton(
+                                        onClick = {
+                                            val next = qtyVal + step
+                                            qtyMap[mat.id] = if (next == 0.0) "" else next.toInt().toString()
+                                        },
+                                        modifier = Modifier.size(32.dp),
+                                        colors = IconButtonDefaults.filledIconButtonColors(
+                                            containerColor = InkBlack,
+                                            contentColor = Color.White
+                                        )
+                                    ) {
+                                        Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.White)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { showBulkMaterialStockSheet = false },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, InkBlack)
+                    ) {
+                        Text("CANCEL", fontWeight = FontWeight.Bold, color = InkBlack, fontSize = 12.sp)
+                    }
+
+                    Button(
+                        onClick = {
+                            if (pendingUpdates.isNotEmpty()) {
+                                inventoryViewModel.bulkStockIn(
+                                    updates = pendingUpdates,
+                                    remarks = "Multi-material stock receipt"
+                                )
+                                showBulkMaterialStockSheet = false
+                            }
+                        },
+                        enabled = pendingUpdates.isNotEmpty() && !isOperating,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = InkBlack, contentColor = Color.White)
+                    ) {
+                        Text(
+                            text = if (pendingUpdates.isEmpty()) "ENTER QTY" else "SAVE (${pendingUpdates.size} ITEMS)",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

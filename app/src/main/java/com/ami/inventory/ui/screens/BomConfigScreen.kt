@@ -85,7 +85,7 @@ fun BomConfigScreen(
             ) {
                 finishedProducts.forEach { prod ->
                     DropdownMenuItem(
-                        text = { Text("${prod.name} (${prod.category})") },
+                        text = { Text("${prod.shortDisplayName} (${prod.sku})") },
                         onClick = {
                             selectedProduct = prod
                             expandedProduct = false
@@ -104,7 +104,7 @@ fun BomConfigScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Text("Add Material to '${prod.name}' BOM", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Add Material to '${prod.shortDisplayName}' BOM", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(8.dp))
 
                     var expandedMat by remember { mutableStateOf(false) }
@@ -210,7 +210,7 @@ fun BomConfigScreen(
                     inventoryViewModel.saveBom(
                         BillOfMaterials(
                             finishedProductId = prod.id,
-                            finishedProductName = prod.name,
+                            finishedProductName = prod.shortDisplayName,
                             items = currentBomItems.toList()
                         )
                     ) {}
@@ -224,7 +224,7 @@ fun BomConfigScreen(
                 } else {
                     Icon(Icons.Default.Save, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Save BOM for ${prod.name}")
+                    Text("Save BOM for ${prod.shortDisplayName}")
                 }
             }
         } ?: run {

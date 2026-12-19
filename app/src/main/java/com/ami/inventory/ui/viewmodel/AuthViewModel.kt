@@ -19,6 +19,22 @@ sealed class AuthState {
     data class Error(val message: String) : AuthState()
 }
 
+enum class ForgotPasswordStep {
+    ENTER_EMAIL,
+    LINK_SENT,
+    NEW_PASSWORD,
+    PASSWORD_UPDATED
+}
+
+data class ForgotPasswordUiState(
+    val isVisible: Boolean = false,
+    val step: ForgotPasswordStep = ForgotPasswordStep.ENTER_EMAIL,
+    val email: String = "",
+    val oobCode: String = "",
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
+)
+
 class AuthViewModel(
     private val repository: InventoryRepository = InventoryRepository()
 ) : ViewModel() {
@@ -27,6 +43,9 @@ class AuthViewModel(
 
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
+
+    private val _forgotPasswordState = MutableStateFlow(ForgotPasswordUiState())
+    val forgotPasswordState: StateFlow<ForgotPasswordUiState> = _forgotPasswordState.asStateFlow()
 
     init {
         checkCurrentSession()
@@ -70,13 +89,17 @@ class AuthViewModel(
         }
     }
 
-    fun signUp(name: String, email: String, pass: String, role: UserRole) {
-        if (name.isBlank() || email.isBlank() || pass.isBlank()) {
+    fun signUp(name: String, email: String, pass: String, confirmPass: String, role: UserRole) {
+        if (name.isBlank() || email.isBlank() || pass.isBlank() || confirmPass.isBlank()) {
             _authState.value = AuthState.Error("Please fill in all fields")
             return
         }
         if (pass.length < 6) {
             _authState.value = AuthState.Error("Password must be at least 6 characters")
+            return
+        }
+        if (pass != confirmPass) {
+            _authState.value = AuthState.Error("Password and Confirm Password do not match")
             return
         }
         viewModelScope.launch {
@@ -94,6 +117,126 @@ class AuthViewModel(
                 _authState.value = AuthState.Authenticated(profile)
             } catch (e: Exception) {
                 _authState.value = AuthState.Error(e.localizedMessage ?: "Registration failed")
+            }
+        }
+    }
+
+    fun openForgotPassword(prefillEmail: String = "") {
+        _forgotPasswordState.value = ForgotPasswordUiState(
+            isVisible = true,
+            step = ForgotPasswordStep.ENTER_EMAIL,
+            email = prefillEmail.trim()
+        )
+    }
+
+    fun closeForgotPassword() {
+        _forgotPasswordState.value = ForgotPasswordUiState(isVisible = false)
+    }
+
+    fun sendResetLink(email: String) {
+        val trimmedEmail = email.trim()
+        if (trimmedEmail.isBlank() || !trimmedEmail.contains("@")) {
+            _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                errorMessage = "Please enter a valid registered staff email."
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                isLoading = true,
+                errorMessage = null
+            )
+            try {
+                val exists = try {
+                    repository.isStaffEmailRegistered(trimmedEmail)
+                } catch (_: Exception) {
+                    true
+                }
+
+                if (!exists) {
+                    _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                        isLoading = false,
+                        errorMessage = "This email is not registered as an existing staff account."
+                    )
+                    return@launch
+                }
+
+                auth.sendPasswordResetEmail(trimmedEmail).await()
+                _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                    isLoading = false,
+                    step = ForgotPasswordStep.LINK_SENT,
+                    email = trimmedEmail
+                )
+            } catch (e: Exception) {
+                _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                    isLoading = false,
+                    errorMessage = e.localizedMessage ?: "Failed to send reset link."
+                )
+            }
+        }
+    }
+
+    fun handlePasswordResetDeepLink(oobCode: String) {
+        if (auth.currentUser != null) {
+            repository.signOut()
+            _authState.value = AuthState.Idle
+        }
+        _forgotPasswordState.value = ForgotPasswordUiState(
+            isVisible = true,
+            step = ForgotPasswordStep.NEW_PASSWORD,
+            oobCode = oobCode,
+            isLoading = true
+        )
+        viewModelScope.launch {
+            try {
+                val verifiedEmail = auth.verifyPasswordResetCode(oobCode).await()
+                _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                    isLoading = false,
+                    email = verifiedEmail,
+                    errorMessage = null
+                )
+            } catch (e: Exception) {
+                _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                    isLoading = false,
+                    step = ForgotPasswordStep.ENTER_EMAIL,
+                    errorMessage = e.localizedMessage ?: "Reset link is invalid or expired. Please request a new one."
+                )
+            }
+        }
+    }
+
+    fun confirmNewPassword(newPassword: String, confirmPassword: String) {
+        if (newPassword.length < 6) {
+            _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                errorMessage = "New password must be at least 6 characters."
+            )
+            return
+        }
+        if (newPassword != confirmPassword) {
+            _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                errorMessage = "New Password and Confirm Password do not match."
+            )
+            return
+        }
+
+        val code = _forgotPasswordState.value.oobCode
+        viewModelScope.launch {
+            _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                isLoading = true,
+                errorMessage = null
+            )
+            try {
+                auth.confirmPasswordReset(code, newPassword).await()
+                _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                    isLoading = false,
+                    step = ForgotPasswordStep.PASSWORD_UPDATED
+                )
+            } catch (e: Exception) {
+                _forgotPasswordState.value = _forgotPasswordState.value.copy(
+                    isLoading = false,
+                    errorMessage = e.localizedMessage ?: "Failed to update password."
+                )
             }
         }
     }
