@@ -113,7 +113,12 @@ fun LoginScreen(
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     SegmentedButton(
                         selected = !isRegisterMode,
-                        onClick = { isRegisterMode = false },
+                        onClick = {
+                            if (isRegisterMode) {
+                                isRegisterMode = false
+                                authViewModel.clearError()
+                            }
+                        },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                         colors = SegmentedButtonDefaults.colors(
                             activeContainerColor = InkBlack,
@@ -125,7 +130,12 @@ fun LoginScreen(
                     )
                     SegmentedButton(
                         selected = isRegisterMode,
-                        onClick = { isRegisterMode = true },
+                        onClick = {
+                            if (!isRegisterMode) {
+                                isRegisterMode = true
+                                authViewModel.clearError()
+                            }
+                        },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                         colors = SegmentedButtonDefaults.colors(
                             activeContainerColor = InkBlack,
@@ -235,17 +245,31 @@ fun LoginScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         UserRole.values().forEach { role ->
-                            FilterChip(
-                                selected = selectedRole == role,
+                            val isSelected = selectedRole == role
+                            OutlinedButton(
                                 onClick = { selectedRole = role },
-                                label = { Text(role.name, fontSize = 11.sp) },
-                                modifier = Modifier.weight(1f),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = InkBlack,
-                                    selectedLabelColor = Color.White,
-                                    containerColor = Color.White
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) InkBlack else MaterialTheme.colorScheme.outline
+                                ),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (isSelected) InkBlack else Color.White,
+                                    contentColor = if (isSelected) Color.White else InkBlack
                                 )
-                            )
+                            ) {
+                                Text(
+                                    text = role.name,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                 }

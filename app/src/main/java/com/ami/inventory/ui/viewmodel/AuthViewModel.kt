@@ -245,4 +245,10 @@ class AuthViewModel(
         repository.signOut()
         _authState.value = AuthState.Idle
     }
+
+    fun clearError() {
+        if (_authState.value is AuthState.Error) {
+            _authState.value = AuthState.Idle
+        }
+    }
 }
