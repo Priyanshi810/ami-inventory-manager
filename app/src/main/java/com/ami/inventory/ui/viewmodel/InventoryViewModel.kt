@@ -131,6 +131,23 @@ class InventoryViewModel(
         }
     }
 
+    fun cancelSalesOrder(orderId: String, onComplete: (Boolean, String) -> Unit = { _, _ -> }) {
+        viewModelScope.launch {
+            _isOperating.value = true
+            val result = repository.cancelSalesOrder(orderId)
+            _isOperating.value = false
+            if (result.isSuccess) {
+                val msg = result.getOrNull() ?: "Order cancelled and stock restored!"
+                _actionMessage.value = msg
+                onComplete(true, msg)
+            } else {
+                val errorMsg = result.exceptionOrNull()?.message ?: "Cancel failed."
+                _actionMessage.value = errorMsg
+                onComplete(false, errorMsg)
+            }
+        }
+    }
+
     // --- PRODUCTION ASSEMBLY (DEDUCTS BOM MATERIALS & ADDS FINISHED GOODS) ---
     fun assembleFinishedProduct(
         productId: String,

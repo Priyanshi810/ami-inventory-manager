@@ -49,7 +49,8 @@ private enum class ReportType(
 
 @Composable
 fun ReportsScreen(inventoryViewModel: InventoryViewModel) {
-    val salesOrders by inventoryViewModel.salesOrders.collectAsState()
+    val allSalesOrders by inventoryViewModel.salesOrders.collectAsState()
+    val salesOrders = remember(allSalesOrders) { allSalesOrders.filter { it.status != "CANCELLED" } }
     val finishedProducts by inventoryViewModel.finishedProducts.collectAsState()
     val rawMaterials by inventoryViewModel.rawMaterials.collectAsState()
     val stockLogs by inventoryViewModel.stockLogs.collectAsState()

@@ -496,18 +496,22 @@ fun OrdersScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
+                                val isCancelled = order.status == "CANCELLED"
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Surface(color = BrandGreenContainer, shape = RoundedCornerShape(20.dp)) {
+                                    Surface(
+                                        color = if (isCancelled) MaterialTheme.colorScheme.errorContainer else BrandGreenContainer,
+                                        shape = RoundedCornerShape(20.dp)
+                                    ) {
                                         Text(
-                                            text = "DISPATCHED",
+                                            text = if (isCancelled) "CANCELLED" else "DISPATCHED",
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = BrandGreen
+                                            color = if (isCancelled) MaterialTheme.colorScheme.error else BrandGreen
                                         )
                                     }
                                     Text(
@@ -595,13 +599,71 @@ fun OrdersScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    Button(
-                        onClick = { selectedOrderForDetail = null },
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = InkBlack, contentColor = Color.White)
+                    var showCancelConfirm by remember { mutableStateOf(false) }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("CLOSE", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        if (order.status != "CANCELLED") {
+                            OutlinedButton(
+                                onClick = { showCancelConfirm = true },
+                                enabled = !isOperating,
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                            ) {
+                                Text(
+                                    text = "CANCEL ORDER",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = { selectedOrderForDetail = null },
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = InkBlack, contentColor = Color.White)
+                        ) {
+                            Text("CLOSE", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+
+                    if (showCancelConfirm) {
+                        AlertDialog(
+                            onDismissRequest = { showCancelConfirm = false },
+                            containerColor = Color.White,
+                            title = { Text("Cancel ${order.orderNumber}?") },
+                            text = {
+                                Text("This will mark the order as CANCELLED and add all $totalQty units back to Finished Goods stock.")
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        showCancelConfirm = false
+                                        inventoryViewModel.cancelSalesOrder(order.id) { success, _ ->
+                                            if (success) {
+                                                selectedOrderForDetail = null
+                                            }
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = Color.White
+                                    )
+                                ) {
+                                    Text("Restore Stock & Cancel")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showCancelConfirm = false }) {
+                                    Text("Keep Order", color = InkBlack)
+                                }
+                            }
+                        )
                     }
                 }
             }

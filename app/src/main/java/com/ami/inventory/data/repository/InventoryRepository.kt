@@ -383,6 +383,75 @@ class InventoryRepository {
         }
     }
 
+    suspend fun cancelSalesOrder(orderId: String): Result<String> {
+        return try {
+            var orderNum = ""
+            firestore.runTransaction { transaction ->
+                val orderRef = firestore.collection("sales_orders").document(orderId)
+                val orderSnap = transaction.get(orderRef)
+                if (!orderSnap.exists()) throw IllegalStateException("Order not found")
+
+                val status = orderSnap.getString("status") ?: "DISPATCHED"
+                if (status == "CANCELLED") {
+                    throw IllegalStateException("Order is already cancelled.")
+                }
+
+                orderNum = orderSnap.getString("orderNumber") ?: orderId
+                val customer = orderSnap.getString("customerName") ?: "Customer"
+                val rawItems = orderSnap.get("items") as? List<Map<String, Any>> ?: emptyList()
+
+                data class RestoreItem(
+                    val prodRef: com.google.firebase.firestore.DocumentReference,
+                    val currentStock: Int,
+                    val prodName: String,
+                    val prodId: String,
+                    val qty: Int
+                )
+
+                // 1. ALL READS FIRST
+                val toRestore = rawItems.mapNotNull { itemMap ->
+                    val prodId = itemMap["finishedProductId"] as? String ?: return@mapNotNull null
+                    val qty = (itemMap["quantity"] as? Number)?.toInt() ?: 0
+                    if (qty <= 0) return@mapNotNull null
+                    val prodRef = firestore.collection("finished_products").document(prodId)
+                    val prodSnap = transaction.get(prodRef)
+                    val currentStock = prodSnap.getLong("currentStock")?.toInt() ?: 0
+                    val prodName = prodSnap.getString("name") ?: (itemMap["finishedProductName"] as? String ?: "Product")
+                    RestoreItem(prodRef, currentStock, prodName, prodId, qty)
+                }
+
+                // 2. ALL WRITES AFTER READS
+                val now = System.currentTimeMillis()
+                for (item in toRestore) {
+                    val newStock = item.currentStock + item.qty
+                    transaction.update(item.prodRef, "currentStock", newStock)
+
+                    val logRef = firestore.collection("stock_logs").document()
+                    transaction.set(
+                        logRef,
+                        mapOf(
+                            "materialId" to item.prodId,
+                            "materialName" to item.prodName,
+                            "changeQty" to item.qty.toDouble(),
+                            "remainingStock" to newStock.toDouble(),
+                            "type" to "ORDER_CANCEL_RESTORE",
+                            "timestamp" to now,
+                            "userId" to (currentUserId ?: ""),
+                            "userEmail" to (currentUserEmail ?: ""),
+                            "remarks" to "Cancelled Order #$orderNum ($customer) — stock restored"
+                        )
+                    )
+                }
+
+                transaction.update(orderRef, "status", "CANCELLED")
+            }.await()
+
+            Result.success("Order #$orderNum cancelled and all units restored to Finished Goods!")
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     // --- PRODUCTION: ASSEMBLE FINISHED PRODUCTS VIA BOM ---
     // Deducts Ready-Made Liquid + Bottles + Caps + Packaging and INCREASES Finished Goods Stock
     suspend fun assembleFinishedProduct(
