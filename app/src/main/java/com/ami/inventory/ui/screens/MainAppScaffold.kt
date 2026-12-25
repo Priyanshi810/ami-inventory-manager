@@ -24,6 +24,7 @@ enum class NavigationTab(val label: String, val icon: ImageVector) {
     ORDERS("Orders", Icons.Default.LocalShipping),
     PRODUCE("Produce", Icons.Default.PrecisionManufacturing),
     MATERIALS("Materials", Icons.Default.Science),
+    REPORTS("Reports", Icons.Default.BarChart),
     OVERVIEW("Overview", Icons.Default.Dashboard)
 }
 
@@ -54,6 +55,7 @@ fun MainAppScaffold(
                 NavigationTab.ORDERS,
                 NavigationTab.PRODUCE,
                 NavigationTab.MATERIALS,
+                NavigationTab.REPORTS,
                 NavigationTab.OVERVIEW
             )
             UserRole.PRODUCTION -> listOf(
@@ -130,7 +132,7 @@ fun MainAppScaffold(
                                     }
                                 },
                                 icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label, fontSize = 11.sp) }
+                                label = { Text(tab.label, fontSize = 10.sp, maxLines = 1) }
                             )
                         }
                     }
@@ -169,6 +171,9 @@ fun MainAppScaffold(
                     NavigationTab.MATERIALS -> InventoryScreen(
                         inventoryViewModel = inventoryViewModel,
                         userRole = userProfile.role
+                    )
+                    NavigationTab.REPORTS -> ReportsScreen(
+                        inventoryViewModel = inventoryViewModel
                     )
                     NavigationTab.OVERVIEW -> AdminDashboardScreen(
                         userProfile = userProfile,
