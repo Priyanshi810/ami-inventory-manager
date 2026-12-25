@@ -44,7 +44,6 @@ private enum class ReportType(
     CATEGORY_SPLIT("Sales by Category", "AF vs AFR vs CF vs CFR share", Icons.Default.PieChart),
     SEVEN_DAY_TREND("7-Day Sales vs Production", "Daily units dispatched vs made", Icons.Default.BarChart),
     INVENTORY_HEALTH("Inventory Health", "Healthy vs Low vs Out of stock", Icons.Default.HealthAndSafety),
-    TOP_CUSTOMERS("Top Customers", "Highest ordering stores & buyers", Icons.Default.People),
     MATERIAL_USAGE("Fastest Used Materials", "Most consumed raw materials & bottles", Icons.Default.Science)
 }
 
@@ -87,17 +86,6 @@ fun ReportsScreen(inventoryViewModel: InventoryViewModel) {
             }
         }
         counts
-    }
-
-    val customerSales = remember(salesOrders) {
-        val map = mutableMapOf<String, Pair<Int, Int>>() // customer -> (orders, units)
-        salesOrders.forEach { order ->
-            val name = order.customerName.ifBlank { "Customer" }
-            val units = order.items.sumOf { it.quantity }
-            val prev = map[name] ?: (0 to 0)
-            map[name] = (prev.first + 1) to (prev.second + units)
-        }
-        map.entries.sortedByDescending { it.value.second }
     }
 
     val materialUsage = remember(stockLogs) {
@@ -161,7 +149,6 @@ fun ReportsScreen(inventoryViewModel: InventoryViewModel) {
                     ReportType.CATEGORY_SPLIT -> "$totalUnitsSold total units"
                     ReportType.SEVEN_DAY_TREND -> "Last 7 days"
                     ReportType.INVENTORY_HEALTH -> "${finishedProducts.size + rawMaterials.size} tracked items"
-                    ReportType.TOP_CUSTOMERS -> customerSales.firstOrNull()?.let { "${it.key} (${it.value.second} u)" } ?: "No orders yet"
                     ReportType.MATERIAL_USAGE -> materialUsage.firstOrNull()?.let { "${it.key}" } ?: "No usage yet"
                 }
 
@@ -254,7 +241,6 @@ fun ReportsScreen(inventoryViewModel: InventoryViewModel) {
                     ReportType.CATEGORY_SPLIT -> CategoryDonutChart(categorySalesMap, totalUnitsSold)
                     ReportType.SEVEN_DAY_TREND -> SevenDayTrendChart(salesOrders, stockLogs)
                     ReportType.INVENTORY_HEALTH -> InventoryHealthChart(finishedProducts, rawMaterials)
-                    ReportType.TOP_CUSTOMERS -> TopCustomersChart(customerSales.take(8))
                     ReportType.MATERIAL_USAGE -> MaterialUsageChart(materialUsage.take(8))
                 }
             }
@@ -486,29 +472,6 @@ private fun HealthStackedSection(title: String, healthy: Int, low: Int, out: Int
             LegendDot("Ready: $healthy", BrandGreen)
             LegendDot("Low: $low", BrandAmber)
             LegendDot("Out: $out", BrandRed)
-        }
-    }
-}
-
-@Composable
-private fun TopCustomersChart(customers: List<Map.Entry<String, Pair<Int, Int>>>) {
-    ReportCardShell(title = "Top Customers / Stores", subtitle = "Ranked by total units ordered") {
-        if (customers.isEmpty()) {
-            EmptyChartNote("No customer orders dispatched yet.")
-        } else {
-            val maxUnits = customers.maxOf { it.value.second }.coerceAtLeast(1)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                customers.forEachIndexed { idx, entry ->
-                    val (ordersCount, units) = entry.value
-                    HorizontalBarRow(
-                        rank = idx + 1,
-                        label = "${entry.key} ($ordersCount orders)",
-                        valueText = "$units u",
-                        fraction = units.toFloat() / maxUnits.toFloat(),
-                        barColor = if (idx == 0) BrandGreen else InkBlack
-                    )
-                }
-            }
         }
     }
 }
