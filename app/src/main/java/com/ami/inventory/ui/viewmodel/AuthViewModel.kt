@@ -89,13 +89,21 @@ class AuthViewModel(
         }
     }
 
+    private fun validatePassword(pass: String): String? {
+        if (pass.length < 8) return "Password must be at least 8 characters"
+        if (!pass.any { it.isLetter() }) return "Password must include at least one letter"
+        if (!pass.any { it.isDigit() }) return "Password must include at least one number"
+        if (!pass.any { !it.isLetterOrDigit() }) return "Password must include at least one special character"
+        return null
+    }
+
     fun signUp(name: String, email: String, pass: String, confirmPass: String, role: UserRole) {
         if (name.isBlank() || email.isBlank() || pass.isBlank() || confirmPass.isBlank()) {
             _authState.value = AuthState.Error("Please fill in all fields")
             return
         }
-        if (pass.length < 6) {
-            _authState.value = AuthState.Error("Password must be at least 6 characters")
+        validatePassword(pass)?.let { err ->
+            _authState.value = AuthState.Error(err)
             return
         }
         if (pass != confirmPass) {
@@ -207,10 +215,8 @@ class AuthViewModel(
     }
 
     fun confirmNewPassword(newPassword: String, confirmPassword: String) {
-        if (newPassword.length < 6) {
-            _forgotPasswordState.value = _forgotPasswordState.value.copy(
-                errorMessage = "New password must be at least 6 characters."
-            )
+        validatePassword(newPassword)?.let { err ->
+            _forgotPasswordState.value = _forgotPasswordState.value.copy(errorMessage = err)
             return
         }
         if (newPassword != confirmPassword) {

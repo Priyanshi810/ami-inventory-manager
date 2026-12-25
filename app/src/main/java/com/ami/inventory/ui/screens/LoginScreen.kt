@@ -189,6 +189,9 @@ fun LoginScreen(
                     },
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    supportingText = if (isRegisterMode) {
+                        { Text("Min 8 chars with letter, number & special char (e.g. @, #)", fontSize = 11.sp) }
+                    } else null,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
@@ -489,7 +492,10 @@ fun LoginScreen(
                             OutlinedTextField(
                                 value = newPassInput,
                                 onValueChange = { newPassInput = it },
-                                label = { Text("New Password (min 6 chars)") },
+                                label = { Text("New Password") },
+                                supportingText = {
+                                    Text("Min 8 chars with letter, number & special char", fontSize = 11.sp)
+                                },
                                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                                 trailingIcon = {
                                     IconButton(onClick = { newPassVisible = !newPassVisible }) {
