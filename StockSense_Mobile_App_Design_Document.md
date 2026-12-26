@@ -3,52 +3,50 @@
 
 **Project Name:** StockSense – AMI Inventory Management System  
 **Organization:** Air Magic India (AMI)  
-**Platform:** Android (Native Kotlin + Jetpack Compose)  
-**Backend:** Google Firebase (Authentication, Cloud Firestore, Firebase Hosting)  
+**Platform:** Android Mobile Application  
 **Repository:** [github.com/Priyanshi810/ami-inventory-manager](https://github.com/Priyanshi810/ami-inventory-manager)  
-**Prepared By:** Priyanshi (`@Priyanshi810`), Divya (`@Divya4f`), and Priyanshi Patel (`@PriyanshiPatel3015`)  
+**Prepared By:** Priyanshi, Divya, and Priyanshi Patel  
 
 ---
 
 ## 1. Introduction
 
 ### 1.1 Overview of the Project and Its Goals
-**StockSense** is a native Android Manufacturing Resource Planning (MRP) and real-time inventory management application built for **Air Magic India (AMI)**. AMI manufactures and distributes fragrance-based consumer products across four core product lines and 30 fragrance variants (120 finished SKUs):
-* **Air Freshener (`AF` – 200 ml):** 30 scents (`AMI-Air-01` to `AMI-Air-30`)
-* **Air Freshener Refill (`AFR` – 200 ml):** 30 scents (`AMI-Air-Ref-01` to `AMI-Air-Ref-30`)
-* **Car Perfume (`CF` – 35 ml):** 30 scents (`AMI-Car-01` to `AMI-Car-30`)
-* **Car Perfume Refill (`CFR` – 35 ml):** 30 scents (`AMI-Car-Ref-01` to `AMI-Car-Ref-30`)
+**StockSense** is an Android mobile application designed for **Air Magic India (AMI)** to manage daily factory production, raw material stock, and customer order dispatches in one place.
 
-Prior to StockSense, factory floor tracking relied on manual registers and disconnected spreadsheets, causing stock discrepancies between raw chemicals, packaging materials, and ready-to-ship finished goods.
+AMI manufactures fragrance products across **4 product lines** and **30 fragrances** (120 finished products in total):
+* **Air Freshener (`AF` – 200 ml)** — 30 fragrances
+* **Air Freshener Refill (`AFR` – 200 ml)** — 30 fragrances
+* **Car Perfume (`CF` – 35 ml)** — 30 fragrances
+* **Car Perfume Refill (`CFR` – 35 ml)** — 30 fragrances
 
-**Primary Project Goals:**
-1. **End-to-End Material & Product Traceability:** Track 25 common packaging/base materials, 30 fragrance oils, 60 intermediate ready-made liquids, and 120 finished products in real time.
-2. **Accurate Two-Tier Manufacturing:** Enforce standardized chemical mixing formulas (`AF/AFR`: 6% Fragrance Oil, 62.67% Sarvonol, 31.33% Heavy Water; `CF/CFR`: 15% Fragrance Oil, 42.50% Sarvonol, 42.50% Heavy Water) and atomic Bill of Materials (BOM) deductions when packing finished products.
-3. **Strict Stock Integrity:** Prevent negative stock and double-selling through atomic Cloud Firestore transactions with zero bypasses.
-4. **Role-Separated Workflows:** Provide focused interfaces for `ADMIN`, `PRODUCTION`, and `INVENTORY` staff.
-5. **Actionable Analytics:** Deliver built-in visual charts (`Reports` tab) for top-selling products, category sales share, 7-day sales vs. production trends, inventory health, and material consumption.
+Previously, tracking raw chemicals, bottles, caps, boxes, and ready-to-sell stock was done on paper and spreadsheets, which easily led to stock mismatches and delays.
+
+**Key Goals of StockSense:**
+1. **Live Stock Visibility:** Show exact counts of all 120 finished products and 115 raw materials & bulk liquids in real time.
+2. **Accurate Production Tracking:** Automatically deduct raw chemicals when mixing liquid batches and deduct bottles, caps, boxes, and liquid when packing finished products.
+3. **Prevent Stock Mistakes:** Block orders or production runs if required items are out of stock, and allow cancelling an order to restore stock back automatically.
+4. **Role-Based Access:** Give each staff member (`Admin`, `Production`, `Inventory`) only the screens they need for their job.
+5. **Simple Business Reports:** Provide visual graphs so the Admin can immediately see top-selling products, category sales, and stock health.
 
 ### 1.2 Purpose of the Mobile Application Development Design Document
-This document defines the complete technical, architectural, UI/UX, data, testing, and deployment design of **StockSense**. It serves as the blueprint for the engineering team during development, testing, maintenance, and future Phase 2 feature expansion.
+This document explains how **StockSense** is designed—covering its screens, user experience, system structure, data handling, testing, and deployment—so the team has a clear guide for building, reviewing, and maintaining the application.
 
-### 1.3 Scope and Assumptions of the Mobile Application Development Process
+### 1.3 Scope and Assumptions
 **Scope:**
-* Native Android mobile application (`minSdk = 26` / Android 8.0 Oreo through `targetSdk = 37`).
-* Multi-user real-time synchronization backed by Firebase Authentication and Cloud Firestore.
-* Role-based access control (`ADMIN`, `PRODUCTION`, `INVENTORY`), password reset via Android App Links, multi-item stock entry, order dispatch and cancellation/restoration, BOM configuration, audit logging, and management analytics.
+* Covers the complete Android mobile app for AMI staff, including login/registration, password recovery, product and material stock updates, liquid mixing, product manufacturing, order dispatch/cancellation, audit history, and visual reports.
 
 **Assumptions:**
-* Factory and warehouse staff use Android smartphones running Android 8.0 or higher with Wi-Fi or mobile data connectivity.
-* Every staff member registers with a unique email address and password meeting the security policy (minimum 8 characters with letters, numbers, and at least one special character).
-* All finished product formulations follow AMI's standardized two-tier liquid and BOM specifications unless updated by an `ADMIN` in `BOM Configuration`.
+* Staff members use Android smartphones (Android 8.0 or newer) with an active Wi-Fi or mobile internet connection.
+* Each staff member uses their own registered email and password to sign in.
+* Standard recipes (Bill of Materials) and liquid mixing ratios remain consistent unless updated by the Admin.
 
 ---
 
 ## 2. User Interface Design
 
 ### 2.1 Wireframes and Mockups of the User Interface
-
-StockSense uses a high-clarity, **pure-white (`#FFFFFF`)**, **ink-black (`#111111`)**, and **emerald-green (`#16A34A`)** interface inspired by modern industrial inventory tools, branded with the **Air Magic India** logo.
+The app uses a clean **pure white** background with **black** action buttons and **green / amber / red** status badges so staff can read stock levels quickly even in a busy warehouse.
 
 ```text
 +----------------------------------+     +----------------------------------+
@@ -78,183 +76,150 @@ StockSense uses a high-clarity, **pure-white (`#FFFFFF`)**, **ink-black (`#11111
 |           OVERVIEW               |     |           ANALYTICS              |
 |  Hello, Priyanshi   [6000 READY] |     |  Reports & Graphs [12 ORD|180 u] |
 |  [120 SKUs] [115 Mat] [0 Low]    |     | +------------------------------+ |
-| +--------------+ +-------------+ |     | | [Icon] Top Selling Products >| |
-| |   [Icon]     | |   [Icon]    | |     | | Amber Bakhoor(AF) (40 u)     | |
-| |   PRODUCTS   | |RAW MATERIALS| |     | +------------------------------+ |
+| +--------------+ +-------------+ |     | | Top Selling Products       > | |
+| |   PRODUCTS   | |RAW MATERIALS| |     | | Amber Bakhoor(AF) (40 u)     | |
 | +--------------+ +-------------+ |     | +------------------------------+ |
-| +--------------+ +-------------+ |     | | [Icon] Sales by Category    >| |
-| |   [Icon]     | |   [Icon]    | |     | | AF vs AFR vs CF vs CFR       | |
-| | SALES ORDERS | |  MAKE & MIX | |     | +------------------------------+ |
+| +--------------+ +-------------+ |     | | Sales by Category          > | |
+| | SALES ORDERS | |  MAKE & MIX | |     | | AF vs AFR vs CF vs CFR       | |
 | +--------------+ +-------------+ |     | +------------------------------+ |
-| +--------------+ +-------------+ |     | | [Icon] 7-Day Sales vs Prod  >| |
-| |   [Icon]     | |   [Icon]    | |     | | Daily comparison bar chart   | |
-| |  BOM CONFIG  | |  AUDIT LOGS | |     | +------------------------------+ |
+| +--------------+ +-------------+ |     | | 7-Day Sales vs Production  > | |
+| |  BOM CONFIG  | |  AUDIT LOGS | |     | | Daily comparison bar chart   | |
+| +--------------+ +-------------+ |     | +------------------------------+ |
 +----------------------------------+     +----------------------------------+
 ```
 
 ### 2.2 User Experience (UX) Design
-* **Minimal Cognitive Load:** Pure white backgrounds with `1.dp` `#E5E7EB` borders and pastel status pills (`READY` green, `LOW STOCK` amber, `OUT OF STOCK` red) make stock health readable at a glance.
-* **Short, Natural Nomenclature:** Finished products display in the concise format `Amber Bakhoor(AF)` instead of verbose category prefixes; production tabs use plain English (`Make Products` and `Mix Liquid`).
-* **Fast Multi-Item Workflows:** Both `Products → ADD STOCK`, `Materials → ADD STOCK`, and `Orders → Create Order` provide a searchable list with `- / Qty / +` controls per item so staff can update dozens of SKUs or dispatch multi-product orders in a single submission.
-* **Sequential Order Numbering:** `Orders` automatically increments from the latest order (e.g., `Order 1` → `Order 2`) while keeping the field editable for custom invoice numbers.
-* **Modal Bottom Sheets:** Tapping any product, material, order receipt, or Forgot Password opens a black-header, white-body `ModalBottomSheet` rather than cramped popup dialogs.
+* **Easy-to-Read Names:** Products are shown in short form like `Amber Bakhoor(AF)` instead of long text, and factory tabs use simple words like **Make Products** and **Mix Liquid**.
+* **Fast Bulk Entry:** Instead of updating one product at a time, staff can tap **Add Stock** (or **Create Order**), search or switch between `AF`, `AFR`, `CF`, and `CFR`, enter different quantities for multiple items, and save everything with one tap.
+* **Automatic Order Numbers:** Order numbers automatically continue in sequence (`Order 1`, `Order 2`, `Order 3`) while still letting staff type a custom number if needed.
+* **Clean Pop-up Sheets:** Tapping any product, material, or past order opens a neat bottom sheet with quick buttons rather than cluttering the main screen.
 
 ### 2.3 Responsive Design for Different Screen Sizes
-* **Flexible Layouts:** Screens use `Modifier.fillMaxSize()`, `Modifier.weight(1f)` proportions, and `LazyColumn` / `LazyVerticalGrid(GridCells.Fixed(2))` so lists and 2-column grids adapt seamlessly across compact and large Android displays.
-* **Scrollable Filter Strips:** Category chips (`All`, `AF`, `AFR`, `CF`, `CFR`) and segmented button rows sit inside `horizontalScroll(rememberScrollState())` containers to prevent clipping on narrow phones.
-* **Single-Line Truncation:** Search placeholders and card titles use `maxLines = 1` / `maxLines = 2` with `TextOverflow.Ellipsis` to avoid multi-line layout shifts.
-* **Edge-to-Edge Window Insets:** `MainActivity` enables `enableEdgeToEdge()`, and `MainAppScaffold` delegates `innerPadding` cleanly without nested `Scaffold` double-padding.
+* Lists and 2-column product grids automatically stretch to fit both small and large Android phones.
+* Category filter chips scroll horizontally so they never get cut off on narrower screens.
+* Search placeholders and product titles stay on clean single or double lines without breaking the layout.
 
 ### 2.4 Accessibility Features for Users with Disabilities
-* **High-Contrast Color System:** `#111111` text/buttons on `#FFFFFF` surfaces exceed WCAG AAA contrast standards; status badges pair text labels (`READY`, `LOW STOCK`, `OUT OF STOCK`, `CANCELLED`) with color coding so color-blind users never rely on color alone.
-* **Content Descriptions:** All meaningful icons and brand images (`Air Magic India Logo`, `Back`, `Sign Out`, `Decrease`, `Increase`) define explicit `contentDescription` strings for TalkBack screen readers.
-* **Touch Targets & Typography:** Primary action buttons use `46.dp–50.dp` heights (meeting Material `48dp` target guidelines), and typography uses scalable `sp` units that respect system font-size settings.
-* **Inline Error Feedback:** Password mismatches and invalid inputs display immediate `supportingText` and high-contrast error banners.
+* **Clear Contrast & Labels:** Dark text on a pure white background makes everything easy to read. Status badges always show both a **color** and a **word** (`READY`, `LOW STOCK`, `OUT OF STOCK`), helping users with color blindness.
+* **Screen Reader Support:** Icons and logos include descriptive labels so Android TalkBack can read buttons aloud.
+* **Comfortable Tap Areas:** Buttons are sized generously for easy tapping, and text scales cleanly with the phone's font size settings.
 
 ---
 
 ## 3. Mobile Application Architecture
 
-### 3.1 Architecture Patterns (MVVM)
-StockSense follows the **Model–View–ViewModel (MVVM)** architectural pattern with unidirectional data flow:
+### 3.1 Architecture Pattern (MVVM)
+StockSense uses the **MVVM (Model–View–ViewModel)** pattern to keep the design organized and easy to maintain:
 
 ```mermaid
 graph LR
-    UI["Jetpack Compose Screens<br/>(View Layer)"] -->|User Events| VM["AuthViewModel &<br/>InventoryViewModel"]
-    VM -->|Exposes StateFlow| UI
-    VM -->|Suspend Calls| Repo["InventoryRepository<br/>(Data & Domain Layer)"]
-    Repo -->|Auth & Tokens| Auth["Firebase Authentication"]
-    Repo -->|Real-time Streams &<br/>Atomic Transactions| FS["Cloud Firestore"]
+    UI["App Screens<br/>(What the user sees)"] --> VM["ViewModels<br/>(Handles screen actions & state)"]
+    VM --> Repo["Repository<br/>(Business rules & stock checks)"]
+    Repo --> Cloud["Firebase Cloud<br/>(Login & Live Database)"]
 ```
 
-* **View (`ui/screens/`):** Declarative `@Composable` screens observe `StateFlow` via `collectAsState()` and emit user intents.
-* **ViewModel (`ui/viewmodel/`):** `AuthViewModel` and `InventoryViewModel` survive configuration changes, execute coroutines in `viewModelScope`, and manage loading/error UI states.
-* **Model & Repository (`data/models/`, `data/repository/`):** `Models.kt` defines domain data classes (`RawMaterial`, `FinishedProduct`, `BillOfMaterials`, `SalesOrder`, `StockLog`, `UserProfile`), and `InventoryRepository.kt` encapsulates all Firebase operations.
+* **Screens (View):** Display lists, forms, buttons, and charts.
+* **ViewModels:** Hold screen data safely and run background tasks when buttons are tapped.
+* **Repository & Models:** Contain all business rules (liquid formulas, BOM deductions, order rules) and talk to Firebase.
 
 ### 3.2 Mobile Operating System Selection
-* **Target Platform:** **Android** (`minSdk = 26` / Android 8.0 Oreo, `targetSdk = 37`).
-* **Rationale:** Android devices are widely deployed across AMI's factory floor and dispatch teams, supporting USB debugging, adaptive icons, and verified App Links without iOS hardware dependencies.
+* **Selected OS:** **Android** (supports Android 8.0 Oreo and all newer versions up to the latest Android).
+* **Why Android:** All factory and warehouse staff already use Android smartphones, making testing, installation, and daily use simple and cost-effective.
 
 ### 3.3 Mobile Application Development Frameworks
-* **Language:** Kotlin 2.2.10 (null safety, data classes, coroutines, extension properties).
-* **UI Framework:** Jetpack Compose with Material 3 (`androidx.compose.material3`).
-* **Concurrency & Reactive Streams:** Kotlin Coroutines + `StateFlow` / `callbackFlow`.
+* **Programming Language:** **Kotlin** (modern, safe, official language for Android).
+* **UI Toolkit:** **Jetpack Compose** with **Material 3** (lets us build clean, reactive screens and custom charts quickly).
 
-### 3.4 APIs and Integration with Server-Side Components
-* **Firebase Authentication:** Email/password sign-in, staff registration, password reset emails (`sendPasswordResetEmail`), and in-app reset verification (`verifyPasswordResetCode`, `confirmPasswordReset`).
-* **Cloud Firestore:** NoSQL document database organized into 6 collections (`users`, `raw_materials`, `finished_products`, `boms`, `sales_orders`, `stock_logs`), secured with `allow read, write: if request.auth != null;`.
-* **Firebase Hosting & Android App Links:** Hosts `/.well-known/assetlinks.json` and `reset-password.html` on `ami-inventory-manager.firebaseapp.com` so password reset links open directly inside the StockSense app via `android:autoVerify="true"`.
+### 3.4 APIs and Server-Side Integration
+* **Firebase Authentication:** Handles staff login, registration, and password reset emails.
+* **Cloud Firestore:** Stores all products, raw materials, recipes (BOMs), orders, user roles, and activity logs in the cloud with instant updates.
+* **Firebase Hosting & App Links:** Hosts the verification file so clicking a "Reset Password" email link on a phone opens directly inside the StockSense app.
 
 ---
 
 ## 4. Component Design
 
 ### 4.1 Component Hierarchy and Dependencies
-
-```mermaid
-graph TD
-    MA["MainActivity"] --> MAE["MainAppEntry"]
-    MAE -->|Unauthenticated| LS["LoginScreen<br/>(+ Forgot Password Sheet)"]
-    MAE -->|Authenticated| MAS["MainAppScaffold"]
-    MAS --> FGS["FinishedGoodsScreen<br/>(Grid/List + Add Stock Sheet)"]
-    MAS --> OS["OrdersScreen<br/>(Create Order + Recent Orders)"]
-    MAS --> PS["ProductionScreen<br/>(Make Products + Mix Liquid)"]
-    MAS --> IS["InventoryScreen<br/>(Materials + Add Stock Sheet)"]
-    MAS --> RS["ReportsScreen<br/>(5 Live Canvas Charts)"]
-    MAS --> ADS["AdminDashboardScreen"]
-    ADS --> BCS["BomConfigScreen"]
-    ADS --> SLS["StockLogsScreen"]
-```
+* **Main Entry (`MainActivity`):** Checks if a staff member is logged in or opening a password-reset link.
+  * If **not logged in** → shows the **Login & Register** screen (with Forgot Password).
+  * If **logged in** → opens the **Main Navigation** with tabs based on the user's role:
+    * **Admin:** `Products`, `Orders`, `Produce`, `Materials`, `Reports`, `Overview` (plus `BOM Config` and `Audit Logs`).
+    * **Production:** `Products`, `Produce`, `Materials`.
+    * **Inventory:** `Products`, `Orders`, `Materials`.
 
 ### 4.2 Component Libraries and Reusable Modules
-* **Jetpack Compose BOM & Material 3:** `OutlinedTextField`, `ModalBottomSheet`, `SingleChoiceSegmentedButtonRow`, `FilterChip`, `SuggestionChip`, `LazyVerticalGrid`, `LazyColumn`.
-* **Material Icons Extended:** Domain-specific icons (`PrecisionManufacturing`, `LocalShipping`, `Science`, `BarChart`, `SettingsSuggest`, `History`).
-* **Custom Reusable Components:**
-  * `DribbbleActionBox` & `KpiMiniPill` (`AdminDashboardScreen.kt`)
-  * `FinishedProductDribbbleCard` & `FinishedProductGridTile` (`FinishedGoodsScreen.kt`)
-  * `RawMaterialCard` (`InventoryScreen.kt`)
-  * `ReportCardShell`, `HorizontalBarRow`, `HealthStackedSection`, `LegendDot` (`ReportsScreen.kt`)
+* Standard **Material 3** components (cards, search bars, chips, segmented buttons, bottom sheets).
+* **Reusable Custom Blocks:**
+  * **Dashboard Action Boxes** (icon + label cards on the Overview screen).
+  * **Product & Material Cards** (consistent white cards with status pills and quantities).
+  * **Chart Cards & Bar Rows** (reusable graph blocks used across all 5 reports).
 
 ### 4.3 Best Practices for Designing and Implementing Components
-* **Single Source of Truth:** Computed display helpers (`FinishedProduct.shortTag`, `FinishedProduct.shortDisplayName`, `RawMaterial.isLowStock`) live on the domain models in `Models.kt` so every screen renders identical formatting and thresholds.
-* **Separation of Concerns:** UI screens never call Firebase APIs directly; all database mutations flow through `InventoryViewModel` → `InventoryRepository`.
-* **Memoized Computations:** Expensive list filtering, sorting, and chart aggregations are wrapped in `remember(...)` keyed on state inputs.
+* **Keep Screens Simple:** Screens only show data and send user actions; all math and database rules live in one central place.
+* **Consistent Naming & Rules:** Product short names (`Amber Bakhoor(AF)`) and low-stock checks are defined once on the data model so every screen shows the exact same numbers and labels.
 
 ### 4.4 State Management for Components
-* **Global Reactive Streams:** `InventoryViewModel` converts Firestore `callbackFlow` listeners into hot `StateFlow`s via `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())`.
-* **Local UI State:** Transient inputs (search queries, active category chips, bottom sheet visibility, and multi-item quantity maps using `mutableStateMapOf<String, String>()`) are scoped to the screen composable so entered quantities persist when switching category tabs.
+* Live lists from the cloud automatically update the screen whenever data changes.
+* Temporary screen inputs—like search text, selected category tabs, and quantities typed across multiple tabs—are kept cleanly in memory until the user taps **Save** or **Dispatch**.
 
 ---
 
 ## 5. Data Management
 
 ### 5.1 Local Storage and Caching
-* **Firestore Offline Persistence:** Cloud Firestore caches queried collections locally on the device, allowing staff to browse products, materials, and BOMs even during brief factory Wi-Fi drops.
-* **In-Memory StateFlow Cache:** Active collections remain cached in `InventoryViewModel` while the app is in the foreground, enabling instant tab switching and filtering with zero redundant network reads.
+* **Offline Cache:** Cloud Firestore automatically keeps a local copy of recently viewed data on the phone so staff can still view lists if Wi-Fi briefly drops.
+* **In-Memory State:** Loaded lists stay ready in memory while using the app, making tab switching instant.
 
-### 5.2 Data Retrieval and Manipulation Using APIs
-* **Real-Time Retrieval:** `getRawMaterialsFlow()`, `getFinishedProductsFlow()`, `getSalesOrdersFlow()`, and `getStockLogsFlow()` stream live updates via Firestore `addSnapshotListener`.
-* **Atomic Transactions:** `stockInMaterial`, `updateFinishedProductStock`, `fulfillSalesOrder`, `cancelSalesOrder`, `assembleFinishedProduct`, and `mixReadyMadeLiquid` execute inside `firestore.runTransaction { ... }` with **all reads strictly before any writes**.
-* **Chunked Batch Writes:** `bulkUpdateFinishedProductStock` and `bulkStockInMaterials` chunk updates into batches of 200 items (400 Firestore operations per batch, within Firestore's 500-operation limit) using `FieldValue.increment` for race-free additions.
+### 5.2 Data Retrieval and Manipulation
+* **Live Updates:** The app listens to Firebase continuously, so any stock change made on one phone appears on all other phones within a second.
+* **Safe Multi-Step Updates:** Operations like dispatching an order, cancelling an order, mixing liquid, or packing products happen as a single all-or-nothing step—either every material and product updates together, or nothing changes.
 
 ### 5.3 Data Synchronization and Conflict Resolution
-* **Multi-User Real-Time Sync:** Changes committed by any logged-in device propagate automatically to all other connected devices via Firestore snapshot listeners.
-* **Concurrency & Conflict Resolution:** Firestore transactions serialize conflicting writes automatically—if two users attempt to dispatch the same remaining finished stock simultaneously, the first succeeds and the second retries against the updated balance and is rejected cleanly with an `"Insufficient finished stock"` error.
+* Multiple staff members can use StockSense at the same time on different phones.
+* If two staff members try to dispatch the same last few units at the exact same moment, Firebase processes one first and blocks the second with a clear *"Insufficient finished stock"* message so inventory never goes negative.
 
 ### 5.4 Client-Side Data Validation
-* **Authentication Validation (`AuthViewModel.kt`):**
-  * Registration and password reset enforce **minimum 8 characters**, at least **1 letter**, at least **1 digit**, at least **1 special character**, and exact **Confirm Password** matching.
-  * Switching between **Sign In** and **Register Staff** clears stale error states via `clearError()`.
-* **Inventory & Manufacturing Validation:**
-  * Numeric inputs strip/reject invalid non-numeric values; action buttons disable while `isOperating` is `true` to prevent duplicate submissions.
-  * Zero negative-stock bypasses exist: `fulfillSalesOrder`, `assembleFinishedProduct`, and `mixReadyMadeLiquid` strictly require available stock `>=` required quantity.
+* **Password Security:** New accounts and password resets require at least **8 characters**, including a **letter**, a **number**, a **special character**, and a matching **Confirm Password**.
+* **Stock Checks:** Dispatching orders, mixing liquids, and making products are strictly blocked if any required bottle, cap, box, chemical, or finished unit is missing.
 
 ---
 
 ## 6. Testing and Debugging
 
 ### 6.1 Automated Testing Frameworks
-* **JUnit 4 (`app/src/test/java/com/ami/inventory/StockSenseUnitTest.kt`):**
-  * Validates `FinishedProduct.shortTag` and `shortDisplayName` across `AF`, `AFR`, `CF`, and `CFR`.
-  * Verifies Finished Goods low-stock criteria (`50+` = Ready, `1–49` = Low Stock, `0` = Out of Stock).
-  * Verifies Raw Material low-stock criteria (`currentStock <= minStockThreshold`).
-  * Verifies two-tier liquid mixing percentages (`6% / 62.67% / 31.33%` for AF/AFR; `15% / 42.5% / 42.5%` for CF/CFR).
-* **Instrumentation Test Setup (`build.gradle.kts`):** Configured with `androidx.compose.ui:ui-test-junit4`, `androidx.test.espresso:espresso-core`, and `androidx.test.ext:junit`.
+* **JUnit 4:** Automated unit tests verify product short naming (`AF`, `AFR`, `CF`, `CFR`), finished goods and raw material low-stock limits, and liquid mixing percentages (`6% / 62.67% / 31.33%` for AF and `15% / 42.5% / 42.5%` for CF).
+* **UI Testing Setup:** Espresso and Compose UI test libraries are configured in the project for screen-level verification.
 
 ### 6.2 Debugging Tools
-* **Android Studio & ADB:** USB debugging and deployment verified on physical Android hardware (`V2207`) via `adb devices` and `adb install -r`.
-* **Gradle CLI & Signing Tools:** `gradlew.bat testDebugUnitTest assembleDebug` for build/test verification and `keytool` for SHA-1 / SHA-256 verification for Firebase Auth and Android App Links.
-* **Firebase Console:** Authentication user monitoring, Cloud Firestore live data browser, and Security Rules simulator.
+* **Android Studio & Logcat:** Used for inspecting app logs, layout previews, and build output.
+* **USB Debugging (ADB):** Used to install and test the app directly on physical Android smartphones.
+* **Firebase Console:** Used to verify user accounts, database records, and security rules in real time.
 
 ### 6.3 Manual Testing and User Acceptance Testing
-* **Authentication & Deep Link Reset:** Verified Sign In, Register Staff with equal-width role buttons, error clearing on tab switch, Forgot Password email delivery, and App Link handling.
-* **Inventory & Production Operations:** Verified multi-item `ADD STOCK` for both Products and Raw Materials, two-tier `Mix Liquid`, BOM-based `Make Products`, sequential `Orders` dispatch, and `Cancel & Restore Order`.
-* **Reports & Role Isolation:** Verified that `Reports` (5 live charts excluding cancelled orders) and `Overview` appear only for `ADMIN`, while `PRODUCTION` and `INVENTORY` see only their designated tabs.
+* **End-to-End Checks on Phone:** Tested login/registration, Forgot Password reset flow, multi-item stock addition, liquid mixing, BOM product making, sequential order dispatch, order cancellation (stock restoration), and all 5 Admin reports.
 
 ### 6.4 Error and Exception Handling
-* **Repository-Level Wrapping:** Transactional operations return `Result<String>` (`Result.success(...)` / `Result.failure(e)`), translating `IllegalStateException` and Firebase exceptions into readable messages.
-* **UI Error Banners:** ViewModels expose `actionMessage` and `AuthState.Error`, rendered inside dismissible high-contrast banners so failures never crash the app.
+* All database and login actions are wrapped in safe error handlers.
+* If something goes wrong (such as wrong password, missing stock, or network issue), the app shows a clear, friendly message banner instead of crashing.
 
 ---
 
 ## 7. Build and Deployment
 
 ### 7.1 Build Tools
-* **IDE & Build System:** Android Studio with Gradle Kotlin DSL (`app/build.gradle.kts`), Android Gradle Plugin, Kotlin Compose compiler plugin, and `com.google.gms.google-services`.
-* **Optimization Rules:** `app/src/main/keepRules/rules.keep` and release build optimization (`packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")`) in `build.gradle.kts`.
-* **Hosting CLI:** `firebase-tools` (`firebase.json`, `.firebaserc`) for deploying `assetlinks.json` and `reset-password.html`.
+* **Android Studio & Gradle:** Compiles Kotlin code, packages resources, and generates the installable Android APK/App Bundle.
+* **Firebase CLI:** Deploys the hosting files used for password reset and App Links verification.
 
 ### 7.2 Deployment Strategies
-* **Internal Factory Distribution:** Direct debug/release APK deployment via Android Studio or `adb install -r app-debug.apk`.
-* **Google Play / Enterprise Distribution:** Signed Android App Bundle (`.aab`) with release keystore SHA-256 added to Firebase Console and `assetlinks.json`.
-* **Backend & Rules Deployment:** Firestore Security Rules published in Firebase Console (`allow read, write: if request.auth != null;`) and Firebase Hosting deployed via `npx firebase-tools deploy --only hosting`.
+* **Factory & Team Testing:** Installed directly onto staff Android phones via APK / Android Studio USB deployment.
+* **Production Release:** Can be packaged as a signed Android App Bundle (`.aab`) for Google Play or internal company distribution, paired with authenticated-only Firestore security rules.
 
 ### 7.3 Optimization and Performance Monitoring
-* **Efficient Lists & Grids:** `LazyColumn` and `LazyVerticalGrid` use stable `key = { it.id }` identifiers to minimize recompositions across 120+ items.
-* **Lifecycle-Aware Streams:** `SharingStarted.WhileSubscribed(5000)` automatically pauses Firestore flow collection 5 seconds after the UI goes to the background, conserving battery and Firestore reads.
-* **Lightweight Vector & Canvas Graphics:** Adaptive launcher icon (`ic_launcher_foreground.png` + `ic_launcher_background.xml`) and custom Compose `Canvas` charts avoid heavy third-party charting libraries, keeping APK size small and rendering smooth at 60 fps.
+* **Smooth Scrolling:** Product and material lists only render items currently visible on screen, keeping scrolling smooth even with 120+ products.
+* **Battery & Data Efficiency:** Live database listeners pause automatically when the app goes into the background.
+* **Lightweight Graphics:** Built-in Compose canvas charts and vector icons keep the app fast and small in size without heavy external libraries.
 
 ---
 
 ## 8. Conclusion
-The **StockSense – AMI Inventory Management System** Mobile Application Development Design Document establishes a cohesive, scalable, and production-oriented blueprint for AMI's inventory and manufacturing operations. Built with **Kotlin**, **Jetpack Compose**, **MVVM**, and **Google Firebase**, the application unifies role-based access control, two-tier chemical formulation, strict BOM auto-deduction, multi-item stock management, order dispatch and cancellation, and live analytical reporting into a responsive, high-contrast mobile experience.
+The **StockSense – AMI Inventory Management System** design brings clarity, speed, and accuracy to Air Magic India's daily operations. By combining a clean white mobile interface, strict stock validation, role-based access, and live cloud synchronization, StockSense eliminates manual paperwork errors and gives management real-time visibility from raw materials to final dispatch.
