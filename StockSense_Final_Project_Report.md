@@ -4,45 +4,45 @@
 **Project Name:** StockSense – AMI Inventory Management System  
 **Submission Date:** 26 December 2026  
 **Repository URL:** [https://github.com/Priyanshi810/ami-inventory-manager](https://github.com/Priyanshi810/ami-inventory-manager)  
-**Project Status:** Completed & Deployed on Android Physical Device  
+**Project Status:** Completed & Tested on Android Smartphone  
 
 ---
 
 ### Project Team & Role Division
 
-| Member Name | GitHub Username | Functional Ownership & Key Contributions |
+| Member Name | GitHub Username | Work & Responsibilities |
 | :--- | :--- | :--- |
-| **Priyanshi** *(Project Lead)* | [`@Priyanshi810`](https://github.com/Priyanshi810) | System architecture, Firebase Auth & Firestore security rules, App Links deep-link password reset, strong 8-char password policy, Admin Reports & Canvas charts, Air Magic India branding & app icon, unit tests, and documentation. |
-| **Divya** | [`@Divya4f`](https://github.com/Divya4f) | Login & staff registration UI, Finished Goods catalog (Grid/List views, `< 50` low-stock filters, short `AF/AFR/CF/CFR` naming), 2-tab Orders module (multi-product cart, sequential order numbering, order dispatch, and Cancel & Restore stock). |
-| **Priyanshi Patel** | [`@PriyanshiPatel3015`](https://github.com/PriyanshiPatel3015) | Raw Materials & bulk liquids tracking (segmented tabs, updated minimum thresholds, multi-item `ADD STOCK` sheets), Production module (`Make Products` via BOM & `Mix Liquid` two-tier formulations), BOM Configuration, and Audit Logs. |
+| **Priyanshi** *(Project Lead)* | [`@Priyanshi810`](https://github.com/Priyanshi810) | Overall app structure, Firebase login & database security, Forgot Password email link flow, 8-character password rules, Admin Reports (5 visual graphs), Air Magic India logo & app icon, unit testing, and project reports. |
+| **Divya** | [`@Divya4f`](https://github.com/Divya4f) | Login & staff registration screens, Products catalog (Grid & List view, short `AF/AFR/CF/CFR` names, low-stock filter below `50` units, bulk `ADD STOCK`), and the 2-tab Orders screen (sequential order numbers, order dispatch, and Cancel & Restore stock). |
+| **Priyanshi Patel** | [`@PriyanshiPatel3015`](https://github.com/PriyanshiPatel3015) | Raw Materials & liquid stock tracking (category tabs, updated minimum stock limits, bulk `ADD STOCK`), Production screen (`Make Products` & `Mix Liquid`), Product Recipes (BOM Configuration), and Audit Logs. |
 
 ---
 
 ## 1. Project Overview
 
 ### 1.1 Background
-**Air Magic India (AMI)** manufactures and distributes fragrance products across **4 product lines** and **30 fragrance scents** (120 finished SKUs):
-1. **Air Freshener (`AF` – 200ml)** (`AMI-Air-01` to `AMI-Air-30`)
-2. **Air Freshener Refill (`AFR` – 200ml)** (`AMI-Air-Ref-01` to `AMI-Air-Ref-30`)
-3. **Car Perfume (`CF` – 35ml)** (`AMI-Car-01` to `AMI-Car-30`)
-4. **Car Perfume Refill (`CFR` – 35ml)** (`AMI-Car-Ref-01` to `AMI-Car-Ref-30`)
+**Air Magic India (AMI)** manufactures and sells fragrance products across **4 product lines** and **30 fragrances** (120 finished products in total):
+1. **Air Freshener (`AF` – 200ml)** — 30 fragrances
+2. **Air Freshener Refill (`AFR` – 200ml)** — 30 fragrances
+3. **Car Perfume (`CF` – 35ml)** — 30 fragrances
+4. **Car Perfume Refill (`CFR` – 35ml)** — 30 fragrances
 
-Before StockSense, inventory across mixing, packing, and dispatch was tracked on paper registers and static spreadsheets, leading to missing bottle/cap counts, unrecorded chemical usage, and order dispatch errors.
+Earlier, AMI tracked raw chemicals, bottles, caps, boxes, and finished products in paper registers and spreadsheets. This caused frequent mistakes: stock counts didn't match, packing didn't reduce bottle/cap counts, and customer orders weren't deducted accurately.
 
 ### 1.2 The Solution: StockSense
-**StockSense** is a native Android Manufacturing Resource Planning (MRP) and real-time inventory management application built in **Kotlin** and **Jetpack Compose**, backed by **Google Firebase** (Authentication, Cloud Firestore, and Firebase Hosting). Designed with a clean pure-white, ink-black, and emerald-green interface branded with the **Air Magic India** logo, StockSense lets `ADMIN`, `PRODUCTION`, and `INVENTORY` staff manage raw materials, mix bulk liquids, pack finished goods with automatic Bill of Materials (BOM) deductions, dispatch or cancel customer orders, and view live analytics on Android smartphones simultaneously.
+**StockSense** is an Android mobile app built for **Air Magic India** to manage raw materials, liquid mixing, product packing, customer orders, and business reports in one place. With a clean pure-white interface featuring the **Air Magic India** logo, multiple staff members can use the app on their own Android phones at the same time and see every stock update live.
 
 ---
 
 ## 2. Project Objectives
 
-1. **Automated Bill of Materials (BOM) Deduction:** Making finished products (`Make Products`) automatically verifies and deducts Ready-Made Liquid, bottles, caps, boxes, and shrinkage rolls in a single atomic transaction.
-2. **Two-Tier Chemical Mixing Precision:** Enforce standardized mixing formulas (`AF/AFR`: 6% Fragrance Oil, 62.67% Sarvonol, 31.33% Heavy Water; `CF/CFR`: 15% Fragrance Oil, 42.50% Sarvonol, 42.50% Heavy Water).
-3. **Strict Stock Integrity:** Eliminate negative-stock bypasses so no user can mix liquid, pack products, or dispatch orders without sufficient inventory.
-4. **Multi-Item Fast Workflows:** Allow bulk stock updates across multiple finished products (`AF`, `AFR`, `CF`, `CFR`) and raw materials in a single screen.
-5. **Reversible Order Dispatch:** Support sequential order numbering (`Order 1`, `Order 2`, ...) and safe order cancellation that restores dispatched units back to Finished Goods.
-6. **Role-Based Access & Security:** Separate `ADMIN`, `PRODUCTION`, and `INVENTORY` views, enforce strong 8-character passwords, and secure Firestore for authenticated staff only.
-7. **Management Analytics:** Provide interactive charts in the Admin `Reports` tab for top-selling products, category share, 7-day sales vs. production, inventory health, and material usage.
+1. **Automatic Material Deduction (`Make Products`):** Packing finished products automatically subtracts the required ready-made liquid, bottles, caps, boxes, and shrinkage rolls.
+2. **Exact Liquid Mixing (`Mix Liquid`):** Automatically calculates exact chemical amounts for Air Fresheners (`6%` Oil, `62.67%` Sarvonol, `31.33%` Heavy Water) and Car Perfumes (`15%` Oil, `42.50%` Sarvonol, `42.50%` Heavy Water).
+3. **No Negative Stock Mistakes:** Blocks any order or production batch if required stock is missing (no bypasses allowed).
+4. **Fast Bulk Updates:** Lets staff enter different quantities for multiple products or materials on one screen and save everything together.
+5. **Easy Order Management & Cancellation:** Generates sequential order numbers (`Order 1`, `Order 2`, ...) and lets staff cancel a wrong order to automatically add the stock back.
+6. **Role-Based Security:** Separates access for **Admin**, **Production**, and **Inventory** staff, enforces strong 8-character passwords, and protects the database so only signed-in staff can access it.
+7. **Visual Management Reports:** Shows Admin clear graphs of top-selling products, category sales, 7-day sales vs. production, stock health, and fastest-used materials.
 
 ---
 
@@ -52,12 +52,11 @@ Before StockSense, inventory across mixing, packing, and dispatch was tracked on
 +-------------------------------------------------------------------------+
 |                              StockSense                                 |
 +------------------------------------+------------------------------------+
-| Frontend & Presentation            | Backend & Cloud Infrastructure     |
-| - Android SDK (API 26 – 37)        | - Google Firebase Cloud Firestore  |
-| - Kotlin 2.2.10                    | - Firebase Authentication (Email)  |
-| - Jetpack Compose & Material 3     | - Firebase Hosting (App Links)     |
-| - MVVM (ViewModel & StateFlow)     | - JUnit 4 Unit Testing             |
-| - Compose Canvas Charts            | - Gradle (Kotlin DSL) & Git/GitHub |
+| Mobile App (Android)               | Cloud Backend & Tools              |
+| - Android Smartphones (8.0+)       | - Google Firebase Cloud Database   |
+| - Kotlin & Jetpack Compose         | - Firebase Email & Password Login  |
+| - Material 3 Pure-White UI         | - Firebase Hosting (Reset Links)   |
+| - Built-in Visual Charts           | - Android Studio & GitHub          |
 +------------------------------------+------------------------------------+
 ```
 
@@ -65,47 +64,17 @@ Before StockSense, inventory across mixing, packing, and dispatch was tracked on
 
 ## 4. System Architecture
 
-StockSense follows the **MVVM (Model–View–ViewModel)** architecture separating UI rendering, state management, and Firebase cloud persistence.
-
-### 4.1 High-Level Architecture Diagram
+StockSense is organized into three simple layers so the app stays fast, clean, and easy to maintain:
 
 ```mermaid
-graph TD
-    subgraph UI_Layer ["Jetpack Compose UI Layer (Pure White & Material 3)"]
-        A[LoginScreen + Forgot Password]
-        B[AdminDashboardScreen]
-        C[FinishedGoodsScreen]
-        D[ProductionScreen]
-        E[InventoryScreen]
-        F[OrdersScreen]
-        G[ReportsScreen]
-        H[BomConfigScreen & StockLogsScreen]
-    end
-
-    subgraph ViewModel_Layer ["ViewModel & State Layer"]
-        AVM[AuthViewModel]
-        IVM[InventoryViewModel]
-    end
-
-    subgraph Data_Layer ["Repository & Domain Logic"]
-        Repo[InventoryRepository]
-        Rules["Atomic Transactions, BOM & Mixing Engine"]
-    end
-
-    subgraph Cloud_Layer ["Google Firebase"]
-        Auth[Firebase Authentication]
-        Hosting["Firebase Hosting (App Links)"]
-        Firestore[(Cloud Firestore)]
-    end
-
-    UI_Layer -->|User Actions| AVM & IVM
-    AVM & IVM -->|StateFlow| UI_Layer
-    AVM & IVM -->|Suspend Calls| Repo
-    Repo --> Rules
-    Rules -->|Read-Before-Write Transactions| Firestore
-    AVM --> Auth
-    Hosting -.->|Deep Link Reset| A
+graph LR
+    Screens["App Screens<br/>(Login, Products, Orders, Produce, Materials, Reports, Overview)"] --> Logic["App Logic<br/>(Stock checks, recipes, calculations)"]
+    Logic --> Cloud["Google Firebase<br/>(Staff Login & Live Cloud Database)"]
 ```
+
+* **App Screens:** What the staff sees and taps on their phone.
+* **App Logic:** Checks if stock is available, calculates liquid formulas, and prevents errors.
+* **Google Firebase:** Safely stores all products, materials, orders, user roles, and activity logs in the cloud and updates all connected phones in real time.
 
 ---
 
@@ -113,95 +82,83 @@ graph TD
 
 ```mermaid
 flowchart LR
-    M1[1. Auth & Password Reset] --> M2[2. Products Catalog]
+    M1[1. Login & Roles] --> M2[2. Products]
     M1 --> M3[3. Mix Liquid]
     M3 --> M4[4. Make Products]
     M4 --> M2
     M2 --> M5[5. Orders & Cancel]
-    M1 --> M6[6. Materials & Bulk In]
-    M1 --> M7[7. Reports & Audit Logs]
+    M1 --> M6[6. Materials]
+    M1 --> M7[7. Reports & Logs]
 ```
 
-### Module 1: Authentication, Branding & Password Recovery
-* **Air Magic India Branding:** Custom adaptive app launcher icon and brand logo displayed on Login and before `StockSense` in the TopBar.
-* **Strong Password Policy:** Registration and password reset enforce **minimum 8 characters**, at least **1 letter**, **1 number**, **1 special character**, and matching **Confirm Password** (existing staff accounts continue signing in normally).
-* **Role-Based Access Control (`RBAC`):** Equal-width role buttons (`ADMIN`, `PRODUCTION`, `INVENTORY`) with clean error clearing when switching between Sign In and Register Staff.
-* **In-App Forgot Password (App Links):** Sends a reset email and opens the **Create New Password + Confirm Password** screen directly inside StockSense via verified `assetlinks.json`.
+### Module 1: Login, Branding & Password Recovery
+* **Air Magic India Branding:** Official logo appears as the app icon on the phone and right before **`StockSense`** in the top bar after logging in.
+* **Strong Password Rules:** New staff accounts and password resets require at least **8 characters** with **letters, numbers, and 1 special character**, plus **Confirm Password** (existing staff can still sign in with their current passwords).
+* **3 Staff Roles:** Equal-sized role buttons (`ADMIN`, `PRODUCTION`, `INVENTORY`) give each user only the tabs meant for their job.
+* **Forgot Password:** Sends a reset link to the staff member's email and opens the **Create New Password + Confirm Password** screen directly inside the app.
 
-### Module 2: Products (`FinishedGoodsScreen`)
-* **120 SKUs in Short Format:** Displays concise names like `Amber Bakhoor(AF)`, `Amber Bakhoor(AFR)`, `Amber Bakhoor(CF)`, `Amber Bakhoor(CFR)`.
-* **Grid / List View & Filters:** Switch between 2-column Grid and List views, filter by `All`, `AF`, `AFR`, `CF`, `CFR`, or tap `FILTER: ALL` / `LOW ONLY` to view products below **`50` units** (`50+` = Ready, `1–49` = Low Stock, `0` = Out of Stock).
-* **Multi-Product `ADD STOCK` Sheet:** Enter different quantities for multiple fragrances across `AF`, `AFR`, `CF`, and `CFR` and save them all together.
+### Module 2: Products (`Products` Tab)
+* **120 Products in Short Names:** Shows clean names like `Amber Bakhoor(AF)`, `Amber Bakhoor(AFR)`, `Amber Bakhoor(CF)`, `Amber Bakhoor(CFR)`.
+* **Grid & List View:** Switch between 2-column Grid and List views, filter by `AF`, `AFR`, `CF`, `CFR`, or tap `FILTER: ALL` / `LOW ONLY` to view products below **`50` units** (`50+` = Ready, `1–49` = Low Stock, `0` = Out of Stock).
+* **Multi-Product `ADD STOCK`:** Tap **ADD STOCK** to type quantities for multiple fragrances across `AF`, `AFR`, `CF`, and `CFR` and save them all in one tap (does not deduct raw materials).
 
-### Module 3: Produce — `Make Products` & `Mix Liquid` (`ProductionScreen`)
-* **Mix Liquid:** Two-tier chemical formulation calculator with `1L`, `5L`, `10L`, `20L` presets:
-  * **AF/AFR:** `6.00%` Fragrance Oil + `62.67%` Sarvonol + `31.33%` Heavy Water
-  * **CF/CFR:** `15.00%` Fragrance Oil + `42.50%` Sarvonol + `42.50%` Heavy Water
-* **Make Products:** BOM-based batch packing with `10 u`, `25 u`, `50 u`, `100 u` presets. Checks all components first and blocks production if any material is insufficient.
+### Module 3: Factory Production (`Produce` Tab)
+* **Mix Liquid:** Mixes Fragrance Oil + Sarvonol + Heavy Water into bulk Ready-Made Liquid (`1L`, `5L`, `10L`, `20L`, or custom `ml`).
+* **Make Products:** Packs finished goods (`10 u`, `25 u`, `50 u`, `100 u`, or custom units) using each product's recipe, automatically deducting liquid and packaging. Blocks production if any material is missing.
 
-### Module 4: Orders (`OrdersScreen`)
-* **2-Tab Split (`Create Order` | `Recent Orders`):**
-  * **Create Order:** Editable sequential `Order #` (`Order 1`, `Order 2`, ...), multi-product cart with fragrance search and `- / Qty / +` controls, and atomic stock deduction on dispatch.
-  * **Recent Orders:** Searchable history with `DISPATCHED` (green) and `CANCELLED` (red) pills. Tapping any dispatched order opens the receipt sheet with **`CANCEL ORDER`**, which restores all units back to Finished Goods and logs the reversal.
+### Module 4: Customer Orders (`Orders` Tab)
+* **Create Order Tab:** Sequential editable Order # (`Order 1`, `Order 2`, ...), fragrance search, and `- / Qty / +` buttons for adding multiple products in one order.
+* **Recent Orders Tab:** Searchable order list with green `DISPATCHED` and red `CANCELLED` badges. Tapping a dispatched order lets staff tap **`CANCEL ORDER`** to mark it cancelled and add all units back to Finished Goods.
 
-### Module 5: Raw Materials (`InventoryScreen`)
-* **Segmented Tabs (`All` | `Liquids` | `Packaging` | `Low`):** Organizes 25 common materials, 30 fragrance oils, and 60 ready-made bulk liquids.
-* **Updated Low-Stock Thresholds:** Liquids `2,000 ml`; Fragrance Oils `1,000 ml`; Sarvonol & Heavy Water `3,000 ml`; Bottles, Caps, Envelopes, Holding Trays, Hanging Tags `200 pcs`; Brown & Courier Boxes `100 pcs`; String `400 pcs`; Shrinkage Rolls `150 pcs`; Tape Roll & A4 Paper `30`; Printer Roll `10 pcs`.
-* **Multi-Material `ADD STOCK` & `NEW MATERIAL`:** Bulk stock entry across materials plus custom material creation.
+### Module 5: Raw Materials (`Materials` Tab)
+* **Organized Tabs:** `All`, `Liquids`, `Packaging`, and `Low` (shows only low-stock materials).
+* **Minimum Stock Limits:** Liquids `2,000 ml`; Fragrance Oils `1,000 ml`; Sarvonol & Heavy Water `3,000 ml`; Bottles, Caps, Envelopes, Holding Trays, Hanging Tags `200 pcs`; Brown & Courier Boxes `100 pcs`; String `400 pcs`; Shrinkage Rolls `150 pcs`; Tape Roll & A4 Paper `30`; Printer Roll `10 pcs`.
+* **Multi-Material `ADD STOCK` & `NEW MATERIAL`:** Update quantities for multiple materials at once or add brand-new materials.
 
-### Module 6: Admin Reports (`ReportsScreen` — Admin Only)
-Dedicated **Reports** tab featuring **5 interactive Compose Canvas charts** (automatically excluding cancelled orders):
-1. **Top Selling Products** (Horizontal Bar Chart)
-2. **Sales by Category** (`AF` vs `AFR` vs `CF` vs `CFR` Donut Chart)
-3. **7-Day Sales vs Production** (Grouped Bar Chart)
-4. **Inventory Health** (Stacked Ready / Low / Out Bars)
-5. **Fastest Used Materials** (Material Consumption Bar Chart)
+### Module 6: Admin Reports (`Reports` Tab — Admin Only)
+Shows **5 live visual graphs** (cancelled orders are automatically excluded):
+1. **Top Selling Products** (Most-sold products bar chart)
+2. **Sales by Category** (`AF`, `AFR`, `CF`, `CFR` donut chart)
+3. **7-Day Sales vs Production** (Daily sold vs. made comparison)
+4. **Inventory Health** (Ready vs. Low vs. Out of stock summary)
+5. **Fastest Used Materials** (Most-consumed raw materials & packaging)
 
-### Module 7: Admin Overview, BOM Config & Audit Logs
-* **Overview (`AdminDashboardScreen`):** Live KPI strip, 6 quick-navigation boxes, AMI Master Catalog Sync, and Critical Reorder Alerts.
-* **BOM Config & Audit Logs:** Edit product BOM recipes and inspect chronological logs of every receipt, mix, production batch, dispatch, and order cancellation.
+### Module 7: Admin Overview, Recipes & Audit Logs (`Overview` Tab)
+* Live counts of Products, Materials, and Low Stock alerts, quick-access boxes, **Master Catalog Sync**, **BOM Config** (edit recipes), and **Audit Logs** (full history of who changed stock and when).
 
 ---
 
 ## 6. Data Design and Workflow
 
-### 6.1 Database Schema (Cloud Firestore)
-Secured with permanent authenticated rules (`allow read, write: if request.auth != null;`):
+### 6.1 How Data is Connected
+All information is stored securely in Google Firebase (accessible only to signed-in staff):
+* **Staff Profiles:** Name, email, and role (`ADMIN`, `PRODUCTION`, `INVENTORY`).
+* **Raw Materials & Liquids:** 115 items with current stock and minimum alert limits.
+* **Finished Products:** 120 items (`AF`, `AFR`, `CF`, `CFR`) with current stock.
+* **Product Recipes (BOMs):** Exact list of liquid and packaging needed per unit.
+* **Sales Orders:** Order number, customer name, items, quantities, and status (`DISPATCHED` / `CANCELLED`).
+* **Audit Logs:** Chronological record of every stock change.
 
-```mermaid
-erDiagram
-    RAW_MATERIALS ||--o{ BOM_ITEMS : "consumed by"
-    FINISHED_PRODUCTS ||--|| BILL_OF_MATERIALS : "has recipe"
-    BILL_OF_MATERIALS ||--|{ BOM_ITEMS : "contains"
-    FINISHED_PRODUCTS ||--o{ ORDER_ITEMS : "fulfilled in"
-    SALES_ORDERS ||--|{ ORDER_ITEMS : "comprises"
-    USER_PROFILE ||--o{ STOCK_LOGS : "performs"
-```
-
-### 6.2 Key Operational Workflow: Order Dispatch vs. Cancel & Restore
+### 6.2 Order Dispatch & Cancellation Flow
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Staff as Inventory / Admin Staff
-    participant UI as OrdersScreen
-    participant Repo as InventoryRepository
-    participant FS as Cloud Firestore
+    participant App as StockSense App
+    participant Cloud as Firebase Database
 
-    Staff->>UI: Selects products & taps DISPATCH
-    UI->>Repo: fulfillSalesOrder(orderNumber, items)
-    Repo->>FS: Read all product stocks first
-    alt Stock Sufficient
-        Repo->>FS: Deduct Finished Goods + Save Order (DISPATCHED) + Log
-        FS-->>UI: Real-time sync across all phones
-    else Insufficient Stock
-        Repo-->>UI: Blocked with Insufficient Stock message
+    Staff->>App: Picks products & taps DISPATCH
+    App->>Cloud: Checks if enough finished stock is available
+    alt Enough Stock
+        Cloud-->>App: Deducts stock, saves order (DISPATCHED), updates all phones
+    else Not Enough Stock
+        Cloud-->>App: Stops order & shows "Insufficient stock"
     end
 
-    opt Order Cancelled Later
-        Staff->>UI: Opens Order -> Taps CANCEL ORDER
-        UI->>Repo: cancelSalesOrder(orderId)
-        Repo->>FS: Read order & product stocks -> Restore units + Mark CANCELLED + Log
+    opt Wrong Order Dispatched
+        Staff->>App: Opens Order -> Taps CANCEL ORDER
+        App->>Cloud: Adds units back to Finished Goods & marks CANCELLED
     end
 ```
 
@@ -211,12 +168,12 @@ sequenceDiagram
 
 **Repository:** [https://github.com/Priyanshi810/ami-inventory-manager](https://github.com/Priyanshi810/ami-inventory-manager) (Branch: `main`)
 
-### 7.1 Key Commit History Log
+### 7.1 Commit History Log
 
 | Commit Hash | Date | Contributor | Summary of Work |
 | :---: | :---: | :--- | :--- |
+| `acc8183` | 2026-12-26 | **Priyanshi** (`@Priyanshi810`) | `docs: Add Final Project Report for StockSense` |
 | `fbb524c` | 2026-12-26 | **Priyanshi** (`@Priyanshi810`) | `docs: Simplify Mobile Application Development Design Document` |
-| `3c7eac9` | 2026-12-26 | **Priyanshi** (`@Priyanshi810`) | `docs: Add Mobile Application Development Design Document` |
 | `2e3573a` | 2026-12-25 | **Priyanshi** (`@Priyanshi810`) | `test: Add StockSense unit tests for naming, thresholds, and liquid math` |
 | `1348d0d` | 2026-12-25 | **Priyanshi** (`@Priyanshi810`) | `feat(auth): Enforce 8-char password with letter, number, and special char` |
 | `b0ca0c3` | 2026-12-25 | **Priyanshi** (`@Priyanshi810`) | `feat(branding): Set Air Magic India logo as app icon and TopBar brand logo` |
@@ -236,61 +193,55 @@ sequenceDiagram
 | `148a373` | 2026-11-23 | **Priyanshi** (`@Priyanshi810`) | `feat(core): Define schema models and Firebase Firestore repository with BOM logic` |
 | `bfef38b` | 2026-11-23 | **Priyanshi** (`@Priyanshi810`) | `chore: Initial Android project setup with Jetpack Compose & Firebase` |
 
-### 7.2 Module & Team Responsibility Split
-* **Priyanshi (`@Priyanshi810`):** Core architecture, Firestore schemas & security rules, Forgot Password App Links & 8-char password rules, Admin Reports (5 Canvas charts), Air Magic India branding, unit tests, and project documentation.
-* **Divya (`@Divya4f`):** Login & registration UI, Finished Goods catalog (Grid/List, `< 50` thresholds, short `AF/AFR/CF/CFR` naming, multi-product `ADD STOCK`), and 2-tab Orders module (sequential order IDs, multi-item dispatch, Cancel & Restore).
-* **Priyanshi Patel (`@PriyanshiPatel3015`):** Raw Materials & bulk liquids module (segmented tabs, updated minimum thresholds, multi-item `ADD STOCK`), Production module (`Make Products` & `Mix Liquid`), BOM recipe configuration, and Audit Logs.
+### 7.2 Team Workload Division
+* **Priyanshi (`@Priyanshi810`):** App architecture, Firebase login & database security, Forgot Password link flow, 8-character password validation, Admin Reports (5 graphs), Air Magic India logo & app icon, unit tests, and reports.
+* **Divya (`@Divya4f`):** Login/Register UI, Products catalog (Grid/List, `< 50` low-stock filter, short `AF/AFR/CF/CFR` names, bulk `ADD STOCK`), and 2-tab Orders screen (sequential order numbers, dispatch, Cancel & Restore).
+* **Priyanshi Patel (`@PriyanshiPatel3015`):** Raw Materials & bulk liquids (category tabs, updated minimum thresholds, bulk `ADD STOCK`), Production (`Make Products` & `Mix Liquid`), BOM recipe editor, and Audit Logs.
 
 ---
 
 ## 8. Testing Plan & Results
 
-1. **Automated Unit Testing (`StockSenseUnitTest.kt`):**
-   * Verified `shortTag` and `shortDisplayName` across all 4 product lines (`AF`, `AFR`, `CF`, `CFR`).
-   * Verified `< 50` Finished Goods low-stock rule (`50` = Ready, `49` = Low, `0` = Out) and `<= minStockThreshold` Raw Material rule.
-   * Verified two-tier liquid formulation percentages (`6% / 62.67% / 31.33%` and `15% / 42.5% / 42.5%`).
-   * Command `gradlew.bat testDebugUnitTest assembleDebug` passed cleanly (`BUILD SUCCESSFUL`).
-2. **Firestore Transaction Audit:**
-   * Verified all 6 database transactions strictly execute all reads before writes, preventing multi-item transaction failures.
-3. **Physical Android Device Testing:**
-   * Installed and verified via USB Debugging (`adb install -r`) on physical Android device (`V2207`): Login/Register, Forgot Password App Link, Products/Materials bulk `ADD STOCK`, sequential Orders + Cancel & Restore, `Make Products` / `Mix Liquid`, and Admin Reports.
+1. **Automated Tests:** Ran automated unit tests checking short product names (`Amber Bakhoor(AF)`), finished product and raw material low-stock rules, and liquid mixing math—all passed.
+2. **Database Safety Checks:** Verified that multi-item orders, cancellations, liquid mixing, and product making all check stock before updating, preventing partial updates.
+3. **Real Phone Testing:** Installed and tested directly on an Android smartphone (`V2207`) via USB: verified Sign In, Register, Forgot Password, bulk `ADD STOCK`, sequential Orders + Cancel & Restore, `Make Products` / `Mix Liquid`, and all 5 Admin Reports.
 
 ---
 
-## 9. Future Enhancements (Post-Submission Extensions)
+## 9. Future Enhancements
 
-The core StockSense application is complete for final submission. Optional future extensions for commercial scaling include:
-1. **Barcode / QR Code Scanning:** CameraX + ML Kit scanning for incoming supplier boxes and outgoing dispatch cartons.
-2. **Excel / PDF Export:** One-tap export of inventory balances, audit logs, and sales reports for accounting.
-3. **Supplier Purchase Orders (PO):** Dedicated vendor management and PO tracking.
-4. **Remote Push Notifications (FCM):** Cloud Functions to send background alerts even when the app is closed.
+The core StockSense app is complete for final submission. Optional future additions include:
+1. **Barcode / QR Scanner:** Scan boxes and bottles with the phone camera instead of searching manually.
+2. **Excel / PDF Export:** Download and share stock sheets and sales reports via WhatsApp or Email.
+3. **Supplier Purchase Orders:** Track vendor orders and delivery dates inside the app.
+4. **Remote Push Alerts:** Send background notifications to managers even when the app is closed.
 
 ---
 
 ## 10. Advantages and Limitations
 
 ### 10.1 Advantages
-* **Zero Stock Discrepancies:** Atomic transactions and strict stock checks prevent double-selling and negative stock.
-* **Multi-User Real-Time Sync:** Multiple staff phones stay synchronized within a second.
-* **Error Recovery:** Wrongly dispatched orders can be cancelled in one tap to restore inventory cleanly.
-* **Management Visibility:** Built-in visual charts show top sellers, category share, and 7-day trends without external spreadsheets.
+* **Accurate Stock Counts:** Automatic deductions and strict checks prevent double-selling and negative stock.
+* **Live Multi-User Sync:** Multiple staff members can work on their phones at the same time with instant updates.
+* **Easy Error Recovery:** Wrong orders can be cancelled in one tap to restore finished stock.
+* **Clear Business Insights:** Built-in graphs help Admin spot top-selling fragrances and low-stock items immediately.
 
 ### 10.2 Limitations
-* **Internet Connectivity:** Creating orders, mixing liquids, and syncing stock require an active Wi-Fi or mobile data connection.
-* **Manual Quantity Entry:** Stock-in and dispatch quantities are entered via touch controls rather than barcode scanning.
+* **Requires Internet:** Wi-Fi or mobile data is needed to save orders, production batches, and stock updates.
+* **Manual Quantity Entry:** Quantities are entered on screen rather than scanned via barcode.
 
 ---
 
 ## 11. Future Scope
-* **Multi-Warehouse Support:** Tracking stock transfers across multiple factory units and distribution depots.
-* **Accounting & GST Integration:** Exporting invoices directly to Tally or ERP systems.
-* **Bluetooth Weighing Scale Integration:** Automatically capturing liquid weights during chemical mixing.
+* **Multiple Warehouses:** Manage stock transfers across multiple factory units and branch stores.
+* **Accounting Integration:** Connect dispatched orders directly with GST billing software like Tally.
+* **Smart Weighing Scales:** Connect Bluetooth scales so liquid weights are recorded automatically.
 
 ---
 
 ## 12. Conclusion
 
-The **StockSense – AMI Inventory Management System** delivers a complete, tested, and production-ready mobile solution for **Air Magic India**. From raw chemical mixing and BOM-based packing to multi-item stock entry, reversible order dispatch, role-based security, and interactive management charts, all project objectives have been successfully implemented, verified on physical Android hardware, and synchronized on GitHub.
+**StockSense – AMI Inventory Management System** solves Air Magic India's daily inventory and manufacturing challenges in one clean, reliable Android app. From chemical mixing and automatic recipe deductions to bulk stock updates, sequential order dispatch, order cancellation, role-based security, and visual reports, every goal of the project has been completed, tested on a physical phone, and saved on GitHub.
 
 ---
 *Report prepared by: Priyanshi, Divya, and Priyanshi Patel.*  
