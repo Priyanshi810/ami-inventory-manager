@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -340,7 +342,8 @@ private fun SevenDayTrendChart(
     salesOrders: List<com.ami.inventory.data.models.SalesOrder>,
     stockLogs: List<com.ami.inventory.data.models.StockLog>
 ) {
-    val dayFormat = remember { SimpleDateFormat("dd MMM", Locale.getDefault()) }
+    val shortDayFormat = remember { SimpleDateFormat("dd/MM", Locale.getDefault()) }
+    val fullDayFormat = remember { SimpleDateFormat("dd MMM", Locale.getDefault()) }
     val days = remember(salesOrders, stockLogs) {
         val cal = Calendar.getInstance()
         cal.set(Calendar.HOUR_OF_DAY, 0)
@@ -362,11 +365,22 @@ private fun SevenDayTrendChart(
                 .filter { it.type == "FINISHED_GOODS_PRODUCED" && it.timestamp in startMs until endMs }
                 .sumOf { it.changeQty.toInt() }
 
-            Triple(dayFormat.format(Date(startMs)), sold, produced)
+            listOf(
+                shortDayFormat.format(Date(startMs)),
+                fullDayFormat.format(Date(startMs)),
+                sold.toString(),
+                produced.toString()
+            )
         }
     }
 
-    val maxVal = days.maxOf { maxOf(it.second, it.third) }.coerceAtLeast(1)
+    val parsedDays = remember(days) {
+        days.map {
+            Triple(it[0] to it[1], it[2].toInt(), it[3].toInt())
+        }
+    }
+    val maxVal = parsedDays.maxOf { maxOf(it.second, it.third) }.coerceAtLeast(10)
+    val hasAnyActivity = parsedDays.any { it.second > 0 || it.third > 0 }
 
     ReportCardShell(title = "Last 7 Days: Sold vs Made", subtitle = "Black = Sold (Dispatched) • Green = Made (Production)") {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -375,45 +389,90 @@ private fun SevenDayTrendChart(
                 LegendDot("Made", BrandGreen)
             }
 
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp)
-                    .padding(top = 8.dp)
-            ) {
-                val barGroupWidth = size.width / days.size
-                val barWidth = (barGroupWidth * 0.28f).coerceAtLeast(8f)
-                val maxBarHeight = size.height - 10f
+            if (!hasAnyActivity) {
+                EmptyChartNote("No sales or production recorded in the last 7 days.")
+            } else {
+                // Y-axis + Chart Canvas
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(170.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxHeight().padding(end = 6.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.End
+                    ) {
+                        Text("$maxVal", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${maxVal / 2}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("0", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
 
-                days.forEachIndexed { idx, (_, sold, produced) ->
-                    val centerX = idx * barGroupWidth + barGroupWidth / 2f
-                    val soldH = (sold.toFloat() / maxVal.toFloat()) * maxBarHeight
-                    val prodH = (produced.toFloat() / maxVal.toFloat()) * maxBarHeight
+                    Canvas(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(top = 6.dp)
+                    ) {
+                        // Horizontal guide lines
+                        val lineColor = Color(0xFFE5E7EB)
+                        drawLine(lineColor, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
+                        drawLine(lineColor, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), strokeWidth = 1.dp.toPx())
+                        drawLine(Color(0xFFCBD5E1), Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.5.dp.toPx())
 
-                    drawRect(
-                        color = InkBlack,
-                        topLeft = Offset(centerX - barWidth - 2f, size.height - soldH),
-                        size = Size(barWidth, soldH)
-                    )
-                    drawRect(
-                        color = BrandGreen,
-                        topLeft = Offset(centerX + 2f, size.height - prodH),
-                        size = Size(barWidth, prodH)
-                    )
+                        val groupWidth = size.width / parsedDays.size
+                        val barWidth = (groupWidth * 0.28f).coerceIn(8f, 24f)
+                        val radius = CornerRadius(5f, 5f)
+
+                        parsedDays.forEachIndexed { idx, (_, sold, produced) ->
+                            val centerX = idx * groupWidth + groupWidth / 2f
+                            val soldH = if (sold > 0) ((sold.toFloat() / maxVal.toFloat()) * size.height).coerceAtLeast(6f) else 0f
+                            val prodH = if (produced > 0) ((produced.toFloat() / maxVal.toFloat()) * size.height).coerceAtLeast(6f) else 0f
+
+                            if (soldH > 0f) {
+                                drawRoundRect(
+                                    color = InkBlack,
+                                    topLeft = Offset(centerX - barWidth - 2f, size.height - soldH),
+                                    size = Size(barWidth, soldH),
+                                    cornerRadius = radius
+                                )
+                            }
+                            if (prodH > 0f) {
+                                drawRoundRect(
+                                    color = BrandGreen,
+                                    topLeft = Offset(centerX + 2f, size.height - prodH),
+                                    size = Size(barWidth, prodH),
+                                    cornerRadius = radius
+                                )
+                            }
+                        }
+                    }
                 }
-            }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                days.forEach { (label, _, _) ->
-                    Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Aligned X-axis date labels
+                Row(modifier = Modifier.fillMaxWidth().padding(start = 24.dp)) {
+                    parsedDays.forEach { (labels, _, _) ->
+                        Text(
+                            text = labels.first,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
-            days.reversed().forEach { (label, sold, produced) ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(label, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            parsedDays.reversed().forEach { (labels, sold, produced) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(labels.second, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                     Text("Sold: $sold u  •  Made: $produced u", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
