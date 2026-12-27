@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -16,19 +17,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ami.inventory.data.models.UserProfile
+import com.ami.inventory.data.models.UserRole
 import com.ami.inventory.ui.theme.BrandGreen
 import com.ami.inventory.ui.theme.BrandGreenContainer
 import com.ami.inventory.ui.theme.InkBlack
+import com.ami.inventory.ui.viewmodel.AuthViewModel
 import com.ami.inventory.ui.viewmodel.InventoryViewModel
+import com.ami.inventory.ui.viewmodel.RegisterStaffState
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminDashboardScreen(
     userProfile: UserProfile,
+    authViewModel: AuthViewModel,
     inventoryViewModel: InventoryViewModel,
     onNavigateToProducts: () -> Unit,
     onNavigateToOrders: () -> Unit,
@@ -42,6 +52,8 @@ fun AdminDashboardScreen(
     val lowStockMaterials by inventoryViewModel.lowStockMaterials.collectAsState()
     val stockLogs by inventoryViewModel.stockLogs.collectAsState()
     val isOperating by inventoryViewModel.isOperating.collectAsState()
+    val registerState by authViewModel.registerStaffState.collectAsState()
+    var showRegisterStaffSheet by remember { mutableStateOf(false) }
 
     val totalReadyUnits = remember(finishedProducts) { finishedProducts.sumOf { it.currentStock } }
 
@@ -177,6 +189,44 @@ fun AdminDashboardScreen(
             )
         }
 
+        // Register New Staff Card (Admin Only)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                authViewModel.resetRegisterStaffState()
+                showRegisterStaffSheet = true
+            },
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(BrandGreenContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.PersonAdd, contentDescription = null, tint = BrandGreen, modifier = Modifier.size(22.dp))
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("REGISTER NEW STAFF", fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 0.5.sp)
+                    Text(
+                        "Add Admin, Production, or Inventory staff",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = InkBlack, modifier = Modifier.size(18.dp))
+            }
+        }
+
         // Master Catalog Sync Card
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -309,6 +359,226 @@ fun AdminDashboardScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+    }
+
+    // --- ADMIN ONLY: REGISTER NEW STAFF SHEET ---
+    if (showRegisterStaffSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val context = LocalContext.current
+        var staffName by remember { mutableStateOf("") }
+        var staffEmail by remember { mutableStateOf("") }
+        var staffPass by remember { mutableStateOf("") }
+        var staffConfirmPass by remember { mutableStateOf("") }
+        var passVisible by remember { mutableStateOf(false) }
+        var selectedRole by remember { mutableStateOf(UserRole.INVENTORY) }
+
+        ModalBottomSheet(
+            onDismissRequest = {
+                authViewModel.resetRegisterStaffState()
+                showRegisterStaffSheet = false
+            },
+            sheetState = sheetState,
+            containerColor = Color.White,
+            dragHandle = null,
+            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(InkBlack)
+                        .padding(horizontal = 20.dp, vertical = 18.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White.copy(alpha = 0.16f)
+                    ) {
+                        Text(
+                            text = "ADMIN ONLY",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Register New Staff",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .padding(bottom = 16.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    when (val state = registerState) {
+                        is RegisterStaffState.Success -> {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = CardDefaults.cardColors(containerColor = BrandGreenContainer)
+                            ) {
+                                Text(
+                                    text = state.message,
+                                    modifier = Modifier.padding(12.dp),
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF14532D),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                        is RegisterStaffState.Error -> {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                            ) {
+                                Text(
+                                    text = state.message,
+                                    modifier = Modifier.padding(12.dp),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                        else -> {}
+                    }
+
+                    OutlinedTextField(
+                        value = staffName,
+                        onValueChange = { staffName = it },
+                        label = { Text("Full Name") },
+                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = staffEmail,
+                        onValueChange = { staffEmail = it },
+                        label = { Text("Email Address") },
+                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = staffPass,
+                        onValueChange = { staffPass = it },
+                        label = { Text("Password") },
+                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                        trailingIcon = {
+                            IconButton(onClick = { passVisible = !passVisible }) {
+                                Icon(
+                                    imageVector = if (passVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = "Toggle password"
+                                )
+                            }
+                        },
+                        visualTransformation = if (passVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        supportingText = { Text("Min 8 chars with letter, number & special char", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    val mismatch = staffConfirmPass.isNotEmpty() && staffConfirmPass != staffPass
+                    OutlinedTextField(
+                        value = staffConfirmPass,
+                        onValueChange = { staffConfirmPass = it },
+                        label = { Text("Confirm Password") },
+                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                        visualTransformation = if (passVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        isError = mismatch,
+                        supportingText = if (mismatch) {
+                            { Text("Passwords do not match") }
+                        } else null,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Select Staff Role", style = MaterialTheme.typography.labelLarge)
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        UserRole.values().forEach { role ->
+                            val isSelected = selectedRole == role
+                            OutlinedButton(
+                                onClick = { selectedRole = role },
+                                modifier = Modifier.weight(1f).height(40.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                border = BorderStroke(1.dp, if (isSelected) InkBlack else MaterialTheme.colorScheme.outline),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (isSelected) InkBlack else Color.White,
+                                    contentColor = if (isSelected) Color.White else InkBlack
+                                )
+                            ) {
+                                Text(role.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                authViewModel.resetRegisterStaffState()
+                                showRegisterStaffSheet = false
+                            },
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, InkBlack)
+                        ) {
+                            Text("CLOSE", color = InkBlack, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+
+                        Button(
+                            onClick = {
+                                authViewModel.registerStaffByAdmin(
+                                    context = context,
+                                    name = staffName,
+                                    email = staffEmail,
+                                    pass = staffPass,
+                                    confirmPass = staffConfirmPass,
+                                    role = selectedRole
+                                )
+                            },
+                            enabled = registerState !is RegisterStaffState.Loading,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = InkBlack, contentColor = Color.White)
+                        ) {
+                            if (registerState is RegisterStaffState.Loading) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("CREATE STAFF", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

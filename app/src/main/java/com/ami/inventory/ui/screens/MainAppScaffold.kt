@@ -194,6 +194,7 @@ fun MainAppScaffold(
                     )
                     NavigationTab.OVERVIEW -> AdminDashboardScreen(
                         userProfile = userProfile,
+                        authViewModel = authViewModel,
                         inventoryViewModel = inventoryViewModel,
                         onNavigateToProducts = { currentTab = NavigationTab.PRODUCTS },
                         onNavigateToOrders = { currentTab = NavigationTab.ORDERS },

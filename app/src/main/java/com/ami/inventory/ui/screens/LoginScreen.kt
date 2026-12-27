@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warehouse
@@ -32,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ami.inventory.R
-import com.ami.inventory.data.models.UserRole
 import com.ami.inventory.ui.theme.BrandGreen
 import com.ami.inventory.ui.theme.BrandGreenContainer
 import com.ami.inventory.ui.theme.InkBlack
@@ -49,13 +47,9 @@ fun LoginScreen(
     val authState by authViewModel.authState.collectAsState()
     val forgotState by authViewModel.forgotPasswordState.collectAsState()
 
-    var isRegisterMode by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var selectedRole by remember { mutableStateOf(UserRole.INVENTORY) }
 
     LaunchedEffect(authState) {
         if (authState is AuthState.Authenticated) {
@@ -107,59 +101,7 @@ fun LoginScreen(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = !isRegisterMode,
-                        onClick = {
-                            if (isRegisterMode) {
-                                isRegisterMode = false
-                                authViewModel.clearError()
-                            }
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = InkBlack,
-                            activeContentColor = Color.White,
-                            inactiveContainerColor = Color.White,
-                            inactiveContentColor = InkBlack
-                        ),
-                        label = { Text("Sign In", fontWeight = FontWeight.SemiBold) }
-                    )
-                    SegmentedButton(
-                        selected = isRegisterMode,
-                        onClick = {
-                            if (!isRegisterMode) {
-                                isRegisterMode = true
-                                authViewModel.clearError()
-                            }
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = InkBlack,
-                            activeContentColor = Color.White,
-                            inactiveContainerColor = Color.White,
-                            inactiveContentColor = InkBlack
-                        ),
-                        label = { Text("Register Staff", fontWeight = FontWeight.SemiBold) }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                if (isRegisterMode) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text("Full Name") },
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
+                Spacer(modifier = Modifier.height(22.dp))
 
                 OutlinedTextField(
                     value = email,
@@ -189,94 +131,26 @@ fun LoginScreen(
                     },
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    supportingText = if (isRegisterMode) {
-                        { Text("Min 8 chars with letter, number & special char (e.g. @, #)", fontSize = 11.sp) }
-                    } else null,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
                 )
 
-                if (isRegisterMode) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    val passwordMismatch = confirmPassword.isNotEmpty() && confirmPassword != password
-                    OutlinedTextField(
-                        value = confirmPassword,
-                        onValueChange = { confirmPassword = it },
-                        label = { Text("Confirm Password") },
-                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        isError = passwordMismatch,
-                        supportingText = if (passwordMismatch) {
-                            { Text("Passwords do not match") }
-                        } else null,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                }
-
-                if (!isRegisterMode) {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                        TextButton(
-                            onClick = { authViewModel.openForgotPassword(email) },
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = "Forgot Password?",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = InkBlack
-                            )
-                        }
-                    }
-                }
-
-                if (isRegisterMode) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Select Staff Role",
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.align(Alignment.Start)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    TextButton(
+                        onClick = { authViewModel.openForgotPassword(email) },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
                     ) {
-                        UserRole.values().forEach { role ->
-                            val isSelected = selectedRole == role
-                            OutlinedButton(
-                                onClick = { selectedRole = role },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(40.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 4.dp),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isSelected) InkBlack else MaterialTheme.colorScheme.outline
-                                ),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (isSelected) InkBlack else Color.White,
-                                    contentColor = if (isSelected) Color.White else InkBlack
-                                )
-                            ) {
-                                Text(
-                                    text = role.name,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
+                        Text(
+                            text = "Forgot Password?",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InkBlack
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 if (authState is AuthState.Error) {
                     Text(
@@ -289,13 +163,7 @@ fun LoginScreen(
                 }
 
                 Button(
-                    onClick = {
-                        if (isRegisterMode) {
-                            authViewModel.signUp(name, email, password, confirmPassword, selectedRole)
-                        } else {
-                            authViewModel.signIn(email, password)
-                        }
-                    },
+                    onClick = { authViewModel.signIn(email, password) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
@@ -311,13 +179,21 @@ fun LoginScreen(
                         )
                     } else {
                         Text(
-                            text = if (isRegisterMode) "CREATE ACCOUNT" else "SIGN IN",
+                            text = "SIGN IN",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "New staff accounts are created by your Admin.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
@@ -467,7 +343,6 @@ fun LoginScreen(
                                 onClick = {
                                     email = forgotState.email
                                     password = ""
-                                    isRegisterMode = false
                                     authViewModel.closeForgotPassword()
                                 },
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -570,7 +445,6 @@ fun LoginScreen(
                                 onClick = {
                                     email = forgotState.email
                                     password = ""
-                                    isRegisterMode = false
                                     authViewModel.closeForgotPassword()
                                 },
                                 modifier = Modifier.fillMaxWidth().height(48.dp),

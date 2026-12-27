@@ -1,10 +1,12 @@
 package com.ami.inventory.ui.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ami.inventory.data.models.UserProfile
 import com.ami.inventory.data.models.UserRole
 import com.ami.inventory.data.repository.InventoryRepository
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +19,13 @@ sealed class AuthState {
     object Loading : AuthState()
     data class Authenticated(val profile: UserProfile) : AuthState()
     data class Error(val message: String) : AuthState()
+}
+
+sealed class RegisterStaffState {
+    object Idle : RegisterStaffState()
+    object Loading : RegisterStaffState()
+    data class Success(val message: String) : RegisterStaffState()
+    data class Error(val message: String) : RegisterStaffState()
 }
 
 enum class ForgotPasswordStep {
@@ -43,6 +52,9 @@ class AuthViewModel(
 
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
+
+    private val _registerStaffState = MutableStateFlow<RegisterStaffState>(RegisterStaffState.Idle)
+    val registerStaffState: StateFlow<RegisterStaffState> = _registerStaffState.asStateFlow()
 
     private val _forgotPasswordState = MutableStateFlow(ForgotPasswordUiState())
     val forgotPasswordState: StateFlow<ForgotPasswordUiState> = _forgotPasswordState.asStateFlow()
@@ -97,23 +109,36 @@ class AuthViewModel(
         return null
     }
 
-    fun signUp(name: String, email: String, pass: String, confirmPass: String, role: UserRole) {
+    fun registerStaffByAdmin(
+        context: Context,
+        name: String,
+        email: String,
+        pass: String,
+        confirmPass: String,
+        role: UserRole
+    ) {
         if (name.isBlank() || email.isBlank() || pass.isBlank() || confirmPass.isBlank()) {
-            _authState.value = AuthState.Error("Please fill in all fields")
+            _registerStaffState.value = RegisterStaffState.Error("Please fill in all fields")
             return
         }
         validatePassword(pass)?.let { err ->
-            _authState.value = AuthState.Error(err)
+            _registerStaffState.value = RegisterStaffState.Error(err)
             return
         }
         if (pass != confirmPass) {
-            _authState.value = AuthState.Error("Password and Confirm Password do not match")
+            _registerStaffState.value = RegisterStaffState.Error("Password and Confirm Password do not match")
             return
         }
         viewModelScope.launch {
-            _authState.value = AuthState.Loading
+            _registerStaffState.value = RegisterStaffState.Loading
             try {
-                val result = auth.createUserWithEmailAndPassword(email.trim(), pass.trim()).await()
+                // Use a secondary FirebaseApp so creating a new user does NOT sign out the Admin
+                val appName = "StaffCreatorApp"
+                val secondaryApp = FirebaseApp.getApps(context).find { it.name == appName }
+                    ?: FirebaseApp.initializeApp(context, FirebaseApp.getInstance().options, appName)
+                val secondaryAuth = FirebaseAuth.getInstance(secondaryApp)
+
+                val result = secondaryAuth.createUserWithEmailAndPassword(email.trim(), pass.trim()).await()
                 val uid = result.user?.uid ?: throw Exception("User creation failed")
                 val profile = UserProfile(
                     uid = uid,
@@ -122,11 +147,18 @@ class AuthViewModel(
                     role = role
                 )
                 repository.saveUserProfile(profile)
-                _authState.value = AuthState.Authenticated(profile)
+                secondaryAuth.signOut()
+                _registerStaffState.value = RegisterStaffState.Success(
+                    "Staff account created for ${name.trim()} (${role.name})."
+                )
             } catch (e: Exception) {
-                _authState.value = AuthState.Error(e.localizedMessage ?: "Registration failed")
+                _registerStaffState.value = RegisterStaffState.Error(e.localizedMessage ?: "Registration failed")
             }
         }
+    }
+
+    fun resetRegisterStaffState() {
+        _registerStaffState.value = RegisterStaffState.Idle
     }
 
     fun openForgotPassword(prefillEmail: String = "") {
